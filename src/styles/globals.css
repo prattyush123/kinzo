@@ -1,0 +1,297 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-size: 16px;
+  
+  /* 🎨 Kinzo "Calm Triumph" Color Palette */
+  --calm-blue: #3A86FF;
+  --sage-green: #A7C7A9;
+  --warm-gold: #FFD166;
+  --off-white: #F8F9FA;
+  --deep-navy: #14213D;
+  --sky-blue: #B8E1FF;
+  --light-sage: #C8E6CA;
+  --soft-blue: #E3F2FD;
+  
+  /* Background gradients */
+  --bg-gradient-start: #B8E1FF;
+  --bg-gradient-end: #A7C7A9;
+  
+  /* System colors mapped to Kinzo palette */
+  --background: #F8F9FA;
+  --foreground: #14213D;
+  --card: #FFFFFF;
+  --card-foreground: #14213D;
+  --popover: #FFFFFF;
+  --popover-foreground: #14213D;
+  --primary: #3A86FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #A7C7A9;
+  --secondary-foreground: #14213D;
+  --muted: #E3F2FD;
+  --muted-foreground: #404040;
+  --accent: #FFD166;
+  --accent-foreground: #14213D;
+  --destructive: #EF233C;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(20, 33, 61, 0.1);
+  --input: transparent;
+  --input-background: #F8F9FA;
+  --switch-background: #A7C7A9;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: #3A86FF;
+  
+  /* Chart colors using Kinzo palette */
+  --chart-1: #3A86FF;
+  --chart-2: #A7C7A9;
+  --chart-3: #FFD166;
+  --chart-4: #06D6A0;
+  --chart-5: #B8E1FF;
+  
+  --radius: 1.5rem; /* 24px rounded corners */
+  
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #14213D;
+  --sidebar-primary: #3A86FF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E3F2FD;
+  --sidebar-accent-foreground: #14213D;
+  --sidebar-border: rgba(20, 33, 61, 0.1);
+  --sidebar-ring: #3A86FF;
+}
+
+.dark {
+  --background: #14213D;
+  --foreground: #F8F9FA;
+  --card: #1A2747;
+  --card-foreground: #F8F9FA;
+  --popover: #14213D;
+  --popover-foreground: #F8F9FA;
+  --primary: #3A86FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #A7C7A9;
+  --secondary-foreground: #14213D;
+  --muted: #2A3B5C;
+  --muted-foreground: #B8C5D6;
+  --accent: #FFD166;
+  --accent-foreground: #14213D;
+  --destructive: #EF233C;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(167, 199, 169, 0.2);
+  --input: #2A3B5C;
+  --ring: #3A86FF;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --chart-1: #3A86FF;
+  --chart-2: #A7C7A9;
+  --chart-3: #FFD166;
+  --chart-4: #06D6A0;
+  --chart-5: #B8E1FF;
+  --sidebar: #1A2747;
+  --sidebar-foreground: #F8F9FA;
+  --sidebar-primary: #3A86FF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #2A3B5C;
+  --sidebar-accent-foreground: #F8F9FA;
+  --sidebar-border: rgba(167, 199, 169, 0.2);
+  --sidebar-ring: #3A86FF;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/**
+ * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
+ */
+@layer base {
+  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
+    h1 {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    p {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+html {
+  font-size: var(--font-size);
+}
+
+/* 🎨 Kinzo Custom Utility Classes */
+@layer utilities {
+  .bg-calm-gradient {
+    background-color: #F8FAFC;
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(214, 100%, 96%, 1) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(120, 40%, 96%, 1) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(43, 100%, 94%, 1) 0px, transparent 50%);
+  }
+  
+  .bg-calm-blue {
+    background-color: #3A86FF;
+  }
+  
+  .bg-sage-green {
+    background-color: #A7C7A9;
+  }
+  
+  .bg-warm-gold {
+    background-color: #FFD166;
+  }
+  
+  .bg-deep-navy {
+    background-color: #14213D;
+  }
+  
+  .bg-soft-blue {
+    background-color: #E3F2FD;
+  }
+  
+  .text-calm-blue {
+    color: #3A86FF;
+  }
+  
+  .text-sage-green {
+    color: #A7C7A9;
+  }
+  
+  .text-warm-gold {
+    color: #FFD166;
+  }
+  
+  .text-deep-navy {
+    color: #14213D;
+  }
+  
+  .border-calm-blue {
+    border-color: #3A86FF;
+  }
+  
+  .border-sage-green {
+    border-color: #A7C7A9;
+  }
+  
+  .shadow-calm {
+    box-shadow: 0px 4px 10px rgba(58, 134, 255, 0.1);
+  }
+  
+  .shadow-victory {
+    box-shadow: 0px 4px 12px rgba(255, 209, 102, 0.2);
+  }
+
+  .animate-blob {
+    animation: blob 7s infinite;
+  }
+  .animation-delay-2000 {
+    animation-delay: 2s;
+  }
+  .animation-delay-4000 {
+    animation-delay: 4s;
+  }
+}
+
+@keyframes blob {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(30px, -50px) scale(1.1);
+  }
+  66% {
+    transform: translate(-20px, 20px) scale(0.9);
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}

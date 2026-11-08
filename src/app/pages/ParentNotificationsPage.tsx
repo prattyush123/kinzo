@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { ChevronLeft, Bell, BookOpen, UserCircle, Calendar, ShieldAlert, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -46,7 +47,7 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
   useEffect(() => {
     const initData = async () => {
       try {
-        const storedUser = localStorage.getItem("kinzo_current_user");
+        const storedUser = accountStore.getItem("kinzo_current_user");
         if (!storedUser) return;
         const user = JSON.parse(storedUser);
 

@@ -1,3 +1,5 @@
+import {linkedStudents,publishSchoolRecord} from "./SchoolRecords";
+import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -49,7 +51,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
   // Load from local storage
   useEffect(() => {
     const loadData = () => {
-      let saved = localStorage.getItem('kinzo_assignments');
+      let saved = accountStore.getItem('kinzo_assignments');
       if (!saved) {
         // Initialize with default data
         const defaultAssignments: AssignmentData[] = [
@@ -86,7 +88,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
             ]
           }
         ];
-        localStorage.setItem('kinzo_assignments', JSON.stringify(defaultAssignments));
+        accountStore.setItem('kinzo_assignments', JSON.stringify(defaultAssignments));
         saved = JSON.stringify(defaultAssignments);
       }
       
@@ -99,7 +101,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
     return () => window.removeEventListener('storage', loadData);
   }, []);
 
-  const handleCreateAssignment = () => {
+  const handleCreateAssignment = async () => {
     if (!title || !dueDate || !description || !totalMarks) {
       toast.error('Please fill in all required fields');
       return;
@@ -117,9 +119,14 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
       submissions: []
     };
 
+    try {
+      const rooms=linkedStudents();
+      if(!rooms.length)throw Error("Link a student first");
+      await Promise.all(rooms.map(r=>publishSchoolRecord(r.room,"Assignment",title,subject+" · "+description+" · Due "+newAssignment.due)));
+    } catch {toast.error("Assignment could not be published");return}
     const updated = [newAssignment, ...assignments];
     setAssignments(updated);
-    localStorage.setItem('kinzo_assignments', JSON.stringify(updated));
+    accountStore.setItem('kinzo_assignments', JSON.stringify(updated));
     
     // Broadcast notification (simulated via toast)
     toast.success('Assignment created & dispatched to Student ERP!');
@@ -148,7 +155,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
     });
 
     setAssignments(updated);
-    localStorage.setItem('kinzo_assignments', JSON.stringify(updated));
+    accountStore.setItem('kinzo_assignments', JSON.stringify(updated));
     if (selectedAssignment?.id === assignmentId) {
       setSelectedAssignment(updated.find(a => a.id === assignmentId) || null);
     }

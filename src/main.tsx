@@ -1,8 +1,6 @@
-import "./local-demo";
+import { createRoot } from "react-dom/client";
+import { AccountGate } from "./auth/AccountGate";
+import "./styles/index.css";
 
-  import { createRoot } from "react-dom/client";
-  import App from "./app/App.tsx";
-  import "./styles/index.css";
-
-  createRoot(document.getElementById("root")!).render(<App />);
-  
+localStorage.removeItem("kinzo_saved_creds");
+createRoot(document.getElementById("root")!).render(<AccountGate />);

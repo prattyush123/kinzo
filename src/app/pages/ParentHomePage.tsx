@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { MapPin, BookOpen, Smartphone, Activity, Bell, TrendingUp, TrendingDown, ChevronRight, AlertCircle, Loader2, Calendar, FileText, CheckCircle, Navigation, BarChart3 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -23,7 +24,7 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
   useEffect(() => {
     const fetchChildData = async () => {
       try {
-        const storedUser = localStorage.getItem("kinzo_current_user");
+        const storedUser = accountStore.getItem("kinzo_current_user");
         if (!storedUser) return;
         
         const user = JSON.parse(storedUser);

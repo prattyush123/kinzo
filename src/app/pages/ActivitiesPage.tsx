@@ -1,3 +1,4 @@
+import {linkedRecords} from "../components/SchoolRecords";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowLeft, Trophy, Medal, Star, Calendar } from "lucide-react";
@@ -7,7 +8,11 @@ interface ActivitiesPageProps {
   onBack: () => void;
 }
 
-export function ActivitiesPage({ onBack }: ActivitiesPageProps) {
+export function ActivitiesPage(props: ActivitiesPageProps) {
+  return linkedRecords("Activity|Notice",props.onBack) ?? <SampleActivitiesPage {...props}/>;
+}
+
+function SampleActivitiesPage({ onBack }: ActivitiesPageProps) {
   const { activities } = useERP();
   const [activeTab, setActiveTab] = useState<'school' | 'inter-school'>('school');
 

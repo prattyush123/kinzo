@@ -1,3 +1,6 @@
+import {SchoolRecords,linkedStudents,publishSchoolRecord} from "../components/SchoolRecords";
+import {currentProfile} from "../../auth/account";
+import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { Users, Calendar, FileText, Megaphone, ShieldAlert, BarChart3, Upload, MessageSquare, Menu, X, LogOut, Bell, Search, GraduationCap, Server, Plus, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -27,13 +30,10 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
   const schoolId = `school_${adminId}`;
   
   // App-wide admin state
-  const [students, setStudents] = useState<any[]>([
-    { id: 'STD-1042', name: 'David Smith', class: '10-A', contact: 'Sarah Smith', email: 'parent@example.com' },
-    { id: 'STD-1043', name: 'Emma Johnson', class: '10-A', contact: 'Mark Johnson', email: 'mark@example.com' },
-    { id: 'STD-1044', name: 'Michael Brown', class: '10-B', contact: 'Lucy Brown', email: 'lucy@example.com' },
-    { id: 'STD-9001', name: 'Liam Neeson', class: '9-A', contact: 'Tom Neeson', email: 'tom@example.com' },
-    { id: 'STD-9002', name: 'Olivia Pope', class: '9-A', contact: 'Jack Pope', email: 'jack@example.com' }
-  ]);
+  const roster=()=>linkedStudents().map(r=>({id:r.room,name:r.name,class:"",contact:"",email:""}));
+  const [students,setStudents]=useState(roster);
+  useEffect(()=>{const update=()=>setStudents(roster());window.addEventListener("kinzo-roster",update);return()=>window.removeEventListener("kinzo-roster",update)},[]);
+
   
   const [showServerModal, setShowServerModal] = useState(false);
   const [serverIds, setServerIds] = useState<string[]>(['STD-1042']);
@@ -43,7 +43,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
   const [activeModal, setActiveModal] = useState<'none' | 'upload' | 'broadcast' | 'discipline' | 'smart-plan'>('none');
 
   useEffect(() => {
-    const loaded = localStorage.getItem('kinzo_admin_servers');
+    const loaded = accountStore.getItem('kinzo_admin_servers');
     if (loaded) {
       setServerIds(JSON.parse(loaded));
     }
@@ -61,7 +61,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
     }
     const updated = [...serverIds, newServerId];
     setServerIds(updated);
-    localStorage.setItem('kinzo_admin_servers', JSON.stringify(updated));
+    accountStore.setItem('kinzo_admin_servers', JSON.stringify(updated));
     setNewServerId('');
     toast.success(`Connected to student server: ${newServerId}`);
   };
@@ -69,7 +69,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
   const removeServer = (id: string) => {
     const updated = serverIds.filter(s => s !== id);
     setServerIds(updated);
-    localStorage.setItem('kinzo_admin_servers', JSON.stringify(updated));
+    accountStore.setItem('kinzo_admin_servers', JSON.stringify(updated));
   };
   
   const menuItems = [
@@ -199,6 +199,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
             {activeTab === 'assignments' && <AdminAssignmentsManager students={students} />}
             {activeTab === 'communications' && <AdminCommunications />}
             {activeTab === 'insights' && <AdminInsights onAction={setActiveModal} />}
+            {activeTab==="students" && <details className="mt-4 rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">School records and family invitations</summary><SchoolRecords expanded profile={currentProfile()!}/></details>}
           </div>
         </div>
       </main>
@@ -828,7 +829,7 @@ function AdminAttendance({ students }: { students: any[] }) {
 
 function AdminResults({ students, isModal }: { students: any[], isModal?: boolean }) {
   const [isUploading, setIsUploading] = useState(false);
-  const [entryMode, setEntryMode] = useState<'upload' | 'manual'>('upload');
+  const [entryMode, setEntryMode] = useState<'upload' | 'manual'>('manual');
   
   // Advanced Manual Entry State
   const [examType, setExamType] = useState('unit-test-1');
@@ -856,21 +857,8 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         return;
       }
 
-      // Fetch existing
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'get', key: 'erp_academics' })
-      });
-      const data = await res.json();
-      const existing = data.value && Array.isArray(data.value) ? data.value : [];
-      
-      const merged = [...newResults, ...existing];
-
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'set', key: 'erp_academics', value: merged })
-      });
-      
+      if(newResults.some(row=>row.score<0||row.score>100))throw Error("Invalid score");
+      await Promise.all(newResults.map(row=>publishSchoolRecord(row.studentId,"Marks",row.subject,row.score+" / 100 · "+row.assessmentType)));
       toast.success('Marks saved and synchronized across all dashboards!');
       setMarks({}); // Clear fields
     } catch (err) {
@@ -1199,44 +1187,9 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
     
     setIsSending(true);
     try {
-      // Broadcast via Edge function
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/notifications/push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ 
-          childId: "ALL", // Broadcast to all
-          notification: {
-            type: 'system',
-            title: subject,
-            desc: message,
-            iconName: 'Megaphone',
-            color: 'text-amber-500',
-            bg: 'bg-amber-50'
-          }
-        })
-      });
-      
-      // Update ERP Announcements
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'get', key: 'erp_announcements' })
-      });
-      const data = await res.json();
-      const existing = data.value && Array.isArray(data.value) ? data.value : [];
-      
-      const newAnn = {
-        id: `ann-${Date.now()}`,
-        title: subject,
-        description: message,
-        date: new Date().toISOString().split('T')[0],
-        type: 'event'
-      };
-      
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'set', key: 'erp_announcements', value: [newAnn, ...existing] })
-      });
-
+      const rooms=linkedStudents();
+      if(!rooms.length)throw Error("Link a student first");
+      await Promise.all(rooms.map(r=>publishSchoolRecord(r.room,"Notice",subject,message)));
       setRecentBroadcasts(prev => [{ title: subject, time: 'Just now', target: recipient }, ...prev]);
       toast.success('Broadcast pushed to Parent and Child feeds immediately.');
       setSubject('');

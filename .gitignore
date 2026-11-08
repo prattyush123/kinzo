@@ -1,7 +1,8 @@
+private-data/
+qa-browser/
+preview-profile/
 node_modules/
 dist/
 .env
 .env.*
-!.env.example
-*.log
-preview-profile/
+qa-*/

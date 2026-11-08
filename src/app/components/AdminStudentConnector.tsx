@@ -1,3 +1,4 @@
+import {linkedStudents,schoolAttendance,publishSchoolRecord} from "./SchoolRecords";
 import { useState, useEffect } from 'react';
 import { UserPlus, Users, Trash2, Loader2, Mail, User, BookOpen, Hash } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -25,13 +26,13 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
   const [rollNumber, setRollNumber] = useState('');
 
   useEffect(() => {
-    loadStudents();
+    loadStudents();window.addEventListener("kinzo-roster",loadStudents);return()=>window.removeEventListener("kinzo-roster",loadStudents);
   }, [adminId]);
 
   const loadStudents = async () => {
     setLoading(true);
     try {
-      const data = await getConnectedStudents(adminId);
+      const data = linkedStudents().map(r=>({id:r.room,student_id:r.room,student_name:r.name,student_email:"",status:"active",class_section:"",roll_number:"",connected_at:""}));
       setStudents(data);
     } catch (error) {
       console.error('Error loading students:', error);
@@ -98,7 +99,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
             </p>
           </div>
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {const panel=document.querySelector("details:has(.kinzo-family-records)") as HTMLDetailsElement;if(panel){panel.open=true;panel.scrollIntoView({block:"center"})}}}
             className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2 shadow-lg shadow-indigo-600/20"
           >
             <UserPlus className="w-5 h-5" />
@@ -151,7 +152,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
             Start connecting students to enable real-time attendance and marks synchronization
           </p>
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {const panel=document.querySelector("details:has(.kinzo-family-records)") as HTMLDetailsElement;if(panel){panel.open=true;panel.scrollIntoView({block:"center"})}}}
             className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2"
           >
             <UserPlus className="w-5 h-5" />
@@ -217,7 +218,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                     </td>
                     <td className="p-4">
                       <span className="text-xs text-slate-500">
-                        {new Date(student.connected_at).toLocaleDateString()}
+                        {student.connected_at ? new Date(student.connected_at).toLocaleDateString() : "—"}
                       </span>
                     </td>
                   </motion.tr>
@@ -335,3 +336,4 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
     </div>
   );
 }
+

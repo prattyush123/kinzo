@@ -1,3 +1,4 @@
+import {linkedStudents,schoolAttendance,publishSchoolRecord} from "./SchoolRecords";
 import { useState, useEffect } from 'react';
 import { Calendar, Check, X, Clock, Users, Save, Loader2, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -34,22 +35,10 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
     loadAttendance();
   }, [selectedDate, schoolId]);
 
-  // Subscribe to real-time updates
-  useEffect(() => {
-    const unsubscribe = subscribeToSchoolAttendance(schoolId, (payload) => {
-      console.log('Real-time attendance update:', payload);
-      loadAttendance();
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [schoolId]);
-
   const loadStudents = async () => {
     setLoading(true);
     try {
-      const data = await getConnectedStudents(adminId);
+      const data = linkedStudents().map(r=>({id:r.room,student_id:r.room,student_name:r.name,student_email:"",status:"active",class_section:"",roll_number:"",connected_at:""}));
       setStudents(data);
     } catch (error) {
       console.error('Error loading students:', error);
@@ -61,7 +50,7 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
 
   const loadAttendance = async () => {
     try {
-      const records = await getAttendanceByDate(schoolId, selectedDate);
+      const records = await schoolAttendance(selectedDate);
       const attendanceMap: { [key: string]: 'present' | 'absent' | 'late' } = {};
       const notesMap: { [key: string]: string } = {};
       
@@ -107,13 +96,8 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
         return;
       }
 
-      const result = await bulkMarkAttendance(records);
-
-      if (result.success) {
-        toast.success(`Attendance saved for ${result.count} students! Updates sent to parents and students.`);
-      } else {
-        toast.error(result.error || 'Failed to save attendance');
-      }
+      await Promise.all(records.map(r=>publishSchoolRecord(r.studentId,"Attendance",r.date,r.status+(r.notes?" · "+r.notes:""),{date:r.date,status:r.status,notes:r.notes})));
+      toast.success("Attendance published");
     } catch (error: any) {
       console.error('Error saving attendance:', error);
       toast.error('Failed to save attendance');

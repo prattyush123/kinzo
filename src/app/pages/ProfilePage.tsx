@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { User, Edit, Smartphone, Heart, GraduationCap, LogOut, ChevronRight, Target, ShieldCheck, MapPin, CheckCircle2, Award, Camera, Link as LinkIcon, Copy } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BottomNavbar } from '../components/BottomNavbar';
@@ -36,7 +37,7 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
   useEffect(() => {
     const fetchProfileData = async () => {
       try {
-        const storedUser = localStorage.getItem("kinzo_current_user");
+        const storedUser = accountStore.getItem("kinzo_current_user");
         if (!storedUser) return;
         const user = JSON.parse(storedUser);
         if (!user.id) return;

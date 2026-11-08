@@ -1,0 +1,55 @@
+import { randomBytes,createHash } from 'node:crypto';
+const hash = secret => createHash('sha256').update(secret).digest('hex');
+export function schoolRoutes(db){
+  db.exec(`CREATE TABLE IF NOT EXISTS school_members(room TEXT,owner TEXT,role TEXT,PRIMARY KEY(room,role));
+    CREATE TABLE IF NOT EXISTS school_invites(hash TEXT PRIMARY KEY,room TEXT,role TEXT,expires INTEGER);
+    CREATE TABLE IF NOT EXISTS school_entries(id INTEGER PRIMARY KEY,room TEXT,data TEXT);
+    CREATE TABLE IF NOT EXISTS exhibition_imports(room TEXT PRIMARY KEY);
+    CREATE INDEX IF NOT EXISTS school_room_entries ON school_entries(room,id);`);
+  return function handle(path,body,owner,json,fail){
+    const role=db.prepare('SELECT role FROM users WHERE id=?').get(owner).role;
+    const room=body.room;
+    if(typeof room!=='string'||!/^[a-f0-9-]{36}$/.test(room))fail(400,'Invalid student record');
+    const member=db.prepare('SELECT role FROM school_members WHERE owner=? AND room=?').get(owner,room);
+    if(path==='/api/school/create'){
+      if(role!=='admin')fail(403,'Administrator required');
+      if(!member)db.prepare('INSERT INTO school_members VALUES(?,?,?)').run(room,owner,role);
+      return json(200,{});
+    }
+    if(path==='/api/school/join'){
+      if(member)return json(200,{});
+      const invite=db.prepare('SELECT room FROM school_invites WHERE hash=? AND room=? AND role=? AND expires>?').get(hash(String(body.token)),room,role,Date.now());
+      if(!invite)fail(403,'Invalid or expired invitation for this role');
+      db.prepare('INSERT INTO school_members VALUES(?,?,?)').run(room,owner,role);
+      db.prepare('DELETE FROM school_invites WHERE room=? AND role=?').run(room,role);
+      return json(200,{});
+    }
+    if(!member)fail(403,'Student record access denied');
+    if(path==='/api/school/read')return json(200,db.prepare('SELECT id,data FROM school_entries WHERE room=? AND id>? ORDER BY id DESC').all(room,Number.isSafeInteger(body.after)?body.after:0));
+    if(role!=='admin')fail(403,'Administrator required');
+    if(path==='/api/school/import'){
+      const entries=body.entries;
+      if(!Array.isArray(entries)||!entries.length||entries.length>2000||entries.some(x=>typeof x!=="string"||!x.length||x.length>200000||!/^[A-Za-z0-9+/=]+$/.test(x)))fail(400,"Invalid examples");
+      db.exec("BEGIN IMMEDIATE");
+      try{
+        const first=db.prepare("INSERT OR IGNORE INTO exhibition_imports VALUES(?)").run(room).changes;
+        if(first){const insert=db.prepare("INSERT INTO school_entries(room,data) VALUES(?,?)");for(const entry of entries)insert.run(room,entry)}
+        db.exec("COMMIT");return json(200,{count:first?entries.length:0});
+      }catch(error){db.exec("ROLLBACK");throw error}
+    }
+    if(path==='/api/school/invite'){
+      if(!['child','parent'].includes(body.role))fail(400,'Invalid invitation role');
+      if(db.prepare('SELECT 1 FROM school_members WHERE room=? AND role=?').get(room,body.role))fail(409,'This role is already linked');
+      const token=randomBytes(24).toString('hex');
+      db.prepare('DELETE FROM school_invites WHERE room=? AND role=?').run(room,body.role);
+      db.prepare('INSERT INTO school_invites VALUES(?,?,?,?)').run(hash(token),room,body.role,Date.now()+86400000);
+      return json(200,{token});
+    }
+    if(path==='/api/school/post'){
+      if(typeof body.data!=='string'||body.data.length>24000||!/^[A-Za-z0-9+/=]+$/.test(body.data))fail(400,'Invalid entry');
+      db.prepare('INSERT INTO school_entries(room,data) VALUES(?,?)').run(room,body.data);
+      return json(200,{});
+    }
+    fail(404,'Unknown operation');
+  };
+}

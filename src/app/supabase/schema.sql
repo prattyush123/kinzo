@@ -301,7 +301,7 @@ BEGIN
     new.id, 
     new.email, 
     COALESCE(new.raw_user_meta_data->>'full_name', 'User'),
-    COALESCE((new.raw_user_meta_data->>'role')::user_role, 'student'),
+    CASE WHEN new.raw_user_meta_data->>'role' = 'parent' THEN 'parent'::user_role ELSE 'student'::user_role END,
     generate_unique_code()
   );
   RETURN new;

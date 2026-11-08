@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "../components/ui/button";
@@ -37,7 +38,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
   // Load from local storage
   useEffect(() => {
     const loadData = () => {
-      let saved = localStorage.getItem('kinzo_assignments');
+      let saved = accountStore.getItem('kinzo_assignments');
       if (!saved) {
         // Initialize with default data
         const defaultAssignments = [
@@ -74,7 +75,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
             ]
           }
         ];
-        localStorage.setItem('kinzo_assignments', JSON.stringify(defaultAssignments));
+        accountStore.setItem('kinzo_assignments', JSON.stringify(defaultAssignments));
         saved = JSON.stringify(defaultAssignments);
       }
       
@@ -133,7 +134,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
     // Simulate API call and save to local storage
     await new Promise(resolve => setTimeout(resolve, 1500));
 
-    const saved = localStorage.getItem('kinzo_assignments');
+    const saved = accountStore.getItem('kinzo_assignments');
     if (saved && selectedAssignment) {
       const allAssignments: any[] = JSON.parse(saved);
       const currentUserId = userId || 'STD-1042';
@@ -156,7 +157,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
         return a;
       });
       
-      localStorage.setItem('kinzo_assignments', JSON.stringify(updatedAssignments));
+      accountStore.setItem('kinzo_assignments', JSON.stringify(updatedAssignments));
       // Trigger storage event manually for same-window updates
       window.dispatchEvent(new Event('storage'));
     }

@@ -1,3 +1,4 @@
+import {linkedRecords} from "../components/SchoolRecords";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
@@ -10,7 +11,11 @@ interface AttendancePageProps {
   studentName?: string;
 }
 
-export function AttendancePage({ onBack, studentId, studentName }: AttendancePageProps) {
+export function AttendancePage(props: AttendancePageProps) {
+  return linkedRecords("Attendance",props.onBack) ?? <SampleAttendancePage {...props}/>;
+}
+
+function SampleAttendancePage({ onBack, studentId, studentName }: AttendancePageProps) {
   // If we have student ID, show real-time attendance from Supabase
   if (studentId && studentName) {
     return (

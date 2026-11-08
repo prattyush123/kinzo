@@ -45,40 +45,14 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
     { name: 'Royal Oman Police', distance: '3.1 km', time: '10 min', icon: '👮', phone: '9999', color: 'from-[#FFD166] to-[#FF9F1C]' },
   ];
 
-  const handleSOSPress = async () => {
-    setSOSStatus('activated');
-    toast.error('🚨 Emergency alert activated! Your parents have been notified.');
-    
-    try {
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/sos/trigger`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${publicAnonKey}`
-        },
-        body: JSON.stringify({
-          childName: 'David',
-          location: { lat: 37.7749, lng: -122.4194 }
-        })
-      });
-    } catch(e) {
-      console.log('Emergency service unavailable');
-    }
-
-    setTimeout(() => {
-      toast.success('📍 Live location shared successfully with parents');
-      setLocationShared(true);
-    }, 1500);
-
-    setTimeout(() => {
-      setSOSStatus('idle');
-    }, 5000);
+  const handleSOSPress = () => {
+    toast.error('Demo mode: no emergency alert was sent.');
   };
 
   const handleCall = (contactId: string) => {
     setCallStatus(contactId === 'mom' ? 'calling-mom' : 'calling-dad');
     const contactName = contactId === 'mom' ? 'Mom' : 'Dad';
-    toast.info(`📞 Calling ${contactName}...`);
+    toast.info('Demo call only. No phone call was placed.');
   };
 
   const handleEndCall = () => {
@@ -87,14 +61,7 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
   };
 
   const handleShareLocation = () => {
-    setIsLoadingLocation(true);
-    toast.info('📍 Fetching GPS location...');
-    
-    setTimeout(() => {
-      setIsLoadingLocation(false);
-      setLocationShared(true);
-      toast.success('✅ Live location shared successfully!');
-    }, 2000);
+    toast.info('Demo mode: location sharing is unavailable.');
   };
 
   return (
@@ -159,7 +126,7 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
               <Activity className="w-5 h-5 text-[#EF233C]" />
               <div>
                 <p className="text-sm font-bold text-slate-800">Emergency Protocol Ready</p>
-                <p className="text-[11px] text-slate-500 font-medium">Your live location is secure</p>
+                <p className="text-[11px] text-slate-500 font-medium">Sample location for this demonstration</p>
               </div>
             </motion.div>
           </motion.div>
@@ -192,7 +159,7 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
                   <div className="text-left">
                     <p className="font-extrabold text-xl tracking-tight">Slide for SOS</p>
                     <p className="text-xs font-medium opacity-90 mt-1">
-                      {sosStatus === 'activated' ? 'Transmitting Alert...' : 'Tap to alert parents immediately'}
+                      {sosStatus === 'activated' ? 'Transmitting Alert...' : 'Preview the SOS control'}
                     </p>
                   </div>
                 </div>
@@ -289,7 +256,7 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
                     </div>
                     <motion.button
                       whileTap={{ scale: 0.9 }}
-                      onClick={() => setLocationShared(!locationShared)}
+                      onClick={handleShareLocation}
                       className={`relative w-14 h-8 rounded-full transition-colors duration-300 ${
                         locationShared ? 'bg-[#88BCA1]' : 'bg-slate-200'
                       }`}
@@ -381,7 +348,7 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
                     <motion.button 
                       whileHover={{ scale: 1.1, rotate: 10 }}
                       whileTap={{ scale: 0.9 }}
-                      onClick={() => toast.info(`📞 Calling ${service.name}...`)}
+                      onClick={() => toast.info("Demo contact. No phone call was placed.")}
                       className="bg-slate-50 p-3 rounded-xl border border-slate-100 group-hover:bg-[#4CA1D9] group-hover:text-white transition-colors"
                     >
                       <Phone className="w-5 h-5" />

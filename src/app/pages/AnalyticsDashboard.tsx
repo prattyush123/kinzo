@@ -1,3 +1,4 @@
+import { Badge } from "../components/ui/badge";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Button } from "../components/ui/button";
@@ -177,3 +178,4 @@ export function AnalyticsDashboard({ onBack }: { onBack: () => void }) {
     </div>
   );
 }
+

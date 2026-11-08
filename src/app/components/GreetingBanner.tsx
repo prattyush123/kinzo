@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { Settings, Flame, Star, Sparkles, Hash, Copy } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { motion } from 'motion/react';
@@ -30,7 +31,7 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
   useEffect(() => {
     const fetchCode = async () => {
       try {
-        const storedUser = localStorage.getItem("kinzo_current_user");
+        const storedUser = accountStore.getItem("kinzo_current_user");
         if (!storedUser) return;
         const user = JSON.parse(storedUser);
         if (!user.id || user.role !== 'child') return;

@@ -1,3 +1,5 @@
+import {SchoolRecords} from "./components/SchoolRecords";
+import { logout, type Profile } from "../auth/account";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Toaster } from "./components/ui/sonner";
@@ -84,24 +86,23 @@ type Page =
 
 type UserRole = "child" | "parent" | "admin" | null;
 
-export default function App() {
+export default function App({profile}: {profile: Profile}) {
   return (
     <ERPProvider>
       <LearningProvider>
         <OfflineIndicator />
-        <MainApp />
+        {profile.role !== "admin" && <SchoolRecords profile={profile}/>}
+        <MainApp profile={profile} />
       </LearningProvider>
     </ERPProvider>
   );
 }
 
-function MainApp() {
+function MainApp({profile}: {profile: Profile}) {
   const { subjects, toggleLessonComplete } = useLearning();
   const [currentPage, setCurrentPage] = useState<Page>("home");
-  const [userRole, setUserRole] = useState<UserRole>(null);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
-  const [currentUserName, setCurrentUserName] = useState<string | null>(null);
+  const {role: userRole, id: currentUserId, name: currentUserName} = profile;
+  const currentUserEmail = "";
   const [isLinked, setIsLinked] = useState<boolean | null>(null);
   const [skipLinking, setSkipLinking] = useState<boolean>(false);
   const [selectedSkill, setSelectedSkill] = useState<any>(null);
@@ -134,49 +135,6 @@ function MainApp() {
     window.addEventListener('open-ai-chat', handleOpenChat);
     return () => window.removeEventListener('open-ai-chat', handleOpenChat);
   }, [userRole]);
-
-  // Load auth state on mount
-  useEffect(() => {
-    const role = new URLSearchParams(location.search).get('role') === 'parent' ? 'parent' : 'child';
-    const user = { role, name: role === 'parent' ? 'Demo Parent' : 'Alex', id: 'demo-' + role, email: role + '@example.test' };
-    localStorage.setItem('kinzo_current_user', JSON.stringify(user));
-    setUserRole(role); setCurrentUserId(user.id); setCurrentUserEmail(user.email); setCurrentUserName(user.name); setSkipLinking(true);
-  }, []);
-
-  useEffect(() => {
-    if (!currentUserId || !userRole) return;
-
-    const checkConnection = async () => {
-      try {
-        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-          body: JSON.stringify({ action: "get", key: userRole === "child" ? `connection_child:${currentUserId}` : `connection_parent:${currentUserId}` }),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-
-          if (userRole === "child") {
-            setIsLinked(!!data.value);
-          } else {
-            setIsLinked(!!(data.value && Array.isArray(data.value) && data.value.length > 0));
-          }
-        } else {
-          console.log("Connection check unavailable");
-          setIsLinked(false);
-        }
-      } catch (e) {
-        // Silently default to unlinked state if service unavailable
-        console.log("Using default connection state");
-        setIsLinked(false);
-      }
-    };
-    checkConnection();
-  }, [currentUserId, userRole]);
 
   // Smart Reminder Engine - Predictive Dynamic Scheduling
   useEffect(() => {
@@ -240,24 +198,7 @@ function MainApp() {
     return () => timers.forEach(clearTimeout);
   }, [userRole]);
 
-  const handleLogin = (role: UserRole, email: string, name?: string, id?: string) => {
-    setUserRole(role);
-    setCurrentUserEmail(email);
-    if (id) setCurrentUserId(id);
-    if (name) setCurrentUserName(name);
-    localStorage.setItem("kinzo_current_user", JSON.stringify({ role, email, name, id }));
-    setCurrentPage("home");
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setUserRole(null);
-    setCurrentUserId(null);
-    setCurrentUserEmail(null);
-    localStorage.removeItem("kinzo_current_user");
-    setCurrentPage("home");
-  };
-
+  const handleLogout = () => logout().catch(() => window.alert("Sign-out failed. Please retry."));
   const handleTabChange = (tab: string) => {
     setCurrentPage(tab as Page);
   };
@@ -284,11 +225,6 @@ function MainApp() {
       toggleLessonComplete(selectedSubjectId, selectedCourseId, lessonId);
     }
   };
-
-  // Show login page if not logged in
-  if (!userRole) {
-    return <LoginPage onLogin={handleLogin as any} />;
-  }
 
   // Show account linking page if not linked and not skipped (only for child/parent)
   if (isLinked === false && !skipLinking && currentUserId && (userRole === 'child' || userRole === 'parent')) {

@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { ArrowLeft, User, Mail, Phone, MapPin, Heart, AlertCircle, Save, Edit2, UserPlus, Shield, Bell, LogOut, Loader2, Link as LinkIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
@@ -27,7 +28,7 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
   useEffect(() => {
     const fetchLinkedChild = async () => {
       try {
-        const storedUser = localStorage.getItem("kinzo_current_user");
+        const storedUser = accountStore.getItem("kinzo_current_user");
         if (!storedUser) return;
         const user = JSON.parse(storedUser);
         if (!user.id) return;
@@ -75,7 +76,7 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
 
     setIsLinking(true);
     try {
-      const storedUser = localStorage.getItem("kinzo_current_user");
+      const storedUser = accountStore.getItem("kinzo_current_user");
       if (!storedUser) throw new Error("No user");
       const user = JSON.parse(storedUser);
       if (!user.id) throw new Error("No user ID");

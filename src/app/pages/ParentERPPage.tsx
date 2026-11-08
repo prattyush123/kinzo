@@ -1,3 +1,4 @@
+import {linkedRecords} from "../components/SchoolRecords";
 import { useMemo, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Calendar as CalendarIcon, FileText, Award, Bell,
@@ -18,7 +19,11 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-export function ParentERPPage({ onTabChange, onBack }: ParentERPPageProps) {
+export function ParentERPPage(props: ParentERPPageProps) {
+  return linkedRecords("",props.onBack) ?? <SampleParentERPPage {...props}/>;
+}
+
+function SampleParentERPPage({ onTabChange, onBack }: ParentERPPageProps) {
   const { attendance, academics, student, announcements, discipline, smartPlans } = useERP();
 
   // Calendar month navigation

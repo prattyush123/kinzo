@@ -14,281 +14,27 @@ import {
   XCircle,
 } from "lucide-react";
 import kinzoLogo from "figma:asset/4eb2c8a311bc05effbb5234b6acdc4b98c648cea.png";
-import { toast } from "sonner";
-import { supabase } from "../utils/supabase/client";
-import { projectId, publicAnonKey } from "../utils/supabase/info";
-
-// ─── Toast helpers ────────────────────────────────────────────────────────────
-
-function showErrorToast(title: string, description: string) {
-  toast.custom(() => (
-    <div className="flex flex-row items-center gap-3 bg-white/95 backdrop-blur-xl border border-red-100 px-4 py-3.5 rounded-2xl shadow-[0_12px_40px_-10px_rgb(220,38,38,0.2)] min-w-[300px] animate-in slide-in-from-right-8 duration-300">
-      <div className="bg-red-50 p-2 rounded-full text-red-500 shadow-inner border border-red-100/50">
-        <XCircle className="w-5 h-5" />
-      </div>
-      <div className="flex flex-col">
-        <span className="text-[13px] font-extrabold text-slate-800 tracking-tight">{title}</span>
-        <span className="text-[12px] font-medium text-slate-500">{description}</span>
-      </div>
-    </div>
-  ), { position: "top-right", duration: 3500 });
-}
-
-function showWarningToast(title: string, description: string) {
-  toast.custom(() => (
-    <div className="flex flex-row items-center gap-3 bg-white/95 backdrop-blur-xl border border-amber-100 px-4 py-3.5 rounded-2xl shadow-[0_12px_40px_-10px_rgb(245,158,11,0.2)] min-w-[300px] animate-in slide-in-from-right-8 duration-300">
-      <div className="bg-amber-50 p-2 rounded-full text-amber-500 shadow-inner border border-amber-100/50">
-        <AlertCircle className="w-5 h-5" />
-      </div>
-      <div className="flex flex-col">
-        <span className="text-[13px] font-extrabold text-slate-800 tracking-tight">{title}</span>
-        <span className="text-[12px] font-medium text-slate-500">{description}</span>
-      </div>
-    </div>
-  ), { position: "top-right", duration: 3500 });
-}
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
+import {signIn, type Profile} from "../../auth/account";
 type Role = "child" | "parent" | "admin";
-
-interface LoginPageProps {
-  onLogin: (role: Role, email: string, name?: string, id?: string) => void;
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
-
-export function LoginPage({ onLogin }: LoginPageProps) {
-  const [isLogin, setIsLogin] = useState(true);
-  const [isForgotPassword, setIsForgotPassword] = useState(false);
-  const [role, setRole] = useState<Role>("child");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-
-  // Restore saved credentials and check for existing session
-  useEffect(() => {
-    const savedStr = localStorage.getItem("kinzo_saved_creds");
-    if (savedStr) {
-      try {
-        const saved = JSON.parse(savedStr);
-        if (saved.email) setEmail(saved.email);
-        if (saved.password) setPassword(saved.password);
-        if (saved.role) setRole(saved.role);
-      } catch {
-        // ignore parse error
-      }
-    } else {
-      const savedEmail = localStorage.getItem("kinzo_last_email");
-      if (savedEmail) setEmail(savedEmail);
-    }
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        const r = (session.user.user_metadata?.role as Role) || "child";
-        const n = session.user.user_metadata?.name || session.user.email?.split("@")[0] || "";
-        onLogin(r, session.user.email || "", n, session.user.id);
-      }
-    });
-  }, [onLogin]);
-
-  // ── Forgot password ──────────────────────────────────────────────────────
-
-  async function handleResetPassword(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = email.trim().toLowerCase();
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!trimmed || !emailRe.test(trimmed)) {
-      showWarningToast("Invalid email", "Please enter a correctly formatted email address.");
-      return;
-    }
+export function LoginPage({onLogin}: {onLogin:(profile:Profile)=>void}) {
+  const [isLogin,setIsLogin]=useState(true);
+  const [fullName,setFullName]=useState("");
+  const [invite,setInvite]=useState("");
+  const [username,setUsername]=useState("");
+  const [password,setPassword]=useState("");
+  const [role,setRole]=useState<Role>("child");
+  const [isLoading,setIsLoading]=useState(false);
+  const [isHovered,setIsHovered]=useState(false);
+  const [error,setError]=useState("");
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
-        redirectTo: window.location.origin,
-      });
-      if (error) {
-        if (error.message.includes("rate limit") || error.message.includes("Error sending recovery email")) {
-          showWarningToast("Reset unavailable", "We couldn't send the recovery email right now. Try again later.");
-        } else {
-          showErrorToast("Reset failed", error.message || "Failed to send reset email.");
-        }
-      } else {
-        toast.success("Password reset email sent! Check your inbox.");
-        setIsForgotPassword(false);
-      }
-    } catch {
-      showErrorToast("Connection error", "An unexpected error occurred. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    setError("");
+    try { onLogin(await signIn(username,password,!isLogin,role,fullName,invite)); }
+    catch (e) { setError(e instanceof Error ? e.message : "Unable to sign in"); }
+    finally { setIsLoading(false); }
   }
-
-  // ── Login / Signup ───────────────────────────────────────────────────────
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!email || !password || (!isLogin && !name)) {
-      showWarningToast("Missing fields", "Please fill in all fields to continue.");
-      return;
-    }
-
-    const trimmedEmail = email.trim().toLowerCase();
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRe.test(trimmedEmail)) {
-      showWarningToast("Invalid email", "Please enter a correctly formatted email address.");
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      if (isLogin) {
-        await doLogin(trimmedEmail);
-      } else {
-        await doSignup(trimmedEmail);
-      }
-    } catch {
-      showErrorToast("Connection error", "An unexpected error occurred. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  async function doLogin(trimmedEmail: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: trimmedEmail,
-      password,
-    });
-
-    if (error) {
-      const msg = error.message || "";
-      if (msg.toLowerCase().includes("invalid login credentials") || msg.toLowerCase().includes("invalid_credentials")) {
-        showErrorToast("Incorrect credentials", "The email or password is incorrect.");
-      } else if (msg.toLowerCase().includes("not confirmed")) {
-        showWarningToast(
-          "Email not confirmed",
-          "Please check your inbox and click the confirmation link before signing in."
-        );
-      } else {
-        showErrorToast("Login failed", msg || "An unexpected error occurred.");
-      }
-      return;
-    }
-
-    if (data.session) {
-      const userRole = (data.session.user.user_metadata?.role as Role) || role;
-      const userName = data.session.user.user_metadata?.name || trimmedEmail.split("@")[0];
-      localStorage.setItem(
-        "kinzo_saved_creds",
-        JSON.stringify({ email: trimmedEmail, password, role: userRole, name: userName })
-      );
-      toast.success(`Welcome back, ${userName}!`);
-      onLogin(userRole, trimmedEmail, userName, data.session.user.id);
-    }
-  }
-
-  async function doSignup(trimmedEmail: string) {
-    const displayName = name.trim();
-    let signupDone = false;
-    let alreadyExists = false;
-
-    // Step 1: Try the deployed edge function (admin API — auto-confirms email)
-    try {
-      const res = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/signup`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-          body: JSON.stringify({ email: trimmedEmail, password, name: displayName, role }),
-        }
-      );
-      const payload = await res.json().catch(() => ({}));
-      if (res.ok && !payload.error) {
-        signupDone = true;
-      } else {
-        const errMsg: string = typeof payload.error === "string"
-          ? payload.error
-          : payload.error?.message || "";
-        if (errMsg.toLowerCase().includes("already") || errMsg.toLowerCase().includes("registered")) {
-          alreadyExists = true;
-        } else {
-          console.warn("Edge function signup issue, falling back:", errMsg);
-        }
-      }
-    } catch {
-      // Edge function not available - will use direct signUp fallback
-      console.log("Using direct signup method");
-    }
-
-    if (alreadyExists) {
-      showWarningToast("Account exists", "This email is already registered. Please log in.");
-      setIsLogin(true);
-      return;
-    }
-
-    // Step 2: Fallback — direct Supabase signUp
-    if (!signupDone) {
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: trimmedEmail,
-        password,
-        options: {
-          data: { name: displayName, full_name: displayName, role },
-        },
-      });
-
-      if (signUpError) {
-        const msg = signUpError.message || "";
-        if (
-          msg.toLowerCase().includes("already registered") ||
-          msg.toLowerCase().includes("user already exists")
-        ) {
-          showWarningToast("Account exists", "This email is already registered. Please log in.");
-          setIsLogin(true);
-        } else {
-          showErrorToast("Signup failed", msg || "Failed to create account. Please try again.");
-        }
-        return;
-      }
-
-      // Attempt to upsert profile row (best-effort)
-      if (signUpData?.user) {
-        const dbRole = role === "child" ? "student" : role;
-        supabase
-          .from("profiles")
-          .upsert(
-            { id: signUpData.user.id, email: trimmedEmail, full_name: displayName, role: dbRole },
-            { onConflict: "id", ignoreDuplicates: true }
-          )
-          .then(() => {});
-      }
-
-      if (signUpData?.user && !signUpData?.session) {
-        toast.success(
-          "Account created! Check your email to confirm your address, then sign in.",
-          { duration: 6000 }
-        );
-        setIsLogin(true);
-        return;
-      }
-
-      signupDone = true;
-    }
-
-    if (signupDone) {
-      toast.success("Account created successfully! Please sign in.");
-      setIsLogin(true);
-    }
-  }
-
-  // ── Animation variants ───────────────────────────────────────────────────
-
   const containerVariants = {
     hidden: { opacity: 0, scale: 0.95 },
     visible: {
@@ -349,7 +95,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 <div className="p-3 rounded-full bg-gradient-to-br from-[#5EB8F5]/20 to-[#5EB8F5]/10 text-[#4CA1D9] shadow-inner">
                   <ShieldCheck size={24} />
                 </div>
-                <span className="font-medium text-lg">Bank-grade security &amp; privacy</span>
+                <span className="font-medium text-lg">Encrypted account records</span>
               </div>
               <div className="flex items-center gap-4 text-slate-700 bg-white/50 backdrop-blur-sm p-4 rounded-2xl border border-white shadow-sm w-max">
                 <div className="p-3 rounded-full bg-gradient-to-br from-[#A8E6CF]/30 to-[#A8E6CF]/10 text-[#6EB88D] shadow-inner">
@@ -371,9 +117,9 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           {/* Header */}
           <div className="flex items-center justify-between mb-10">
             <h2 className="text-3xl font-bold text-slate-800 tracking-tight">
-              {isForgotPassword ? "Reset Password" : isLogin ? "Welcome back" : "Create account"}
+              {isLogin ? "Welcome back" : "Create account"}
             </h2>
-            {!isForgotPassword && (
+            {true && (
               <div className="flex bg-slate-100/80 backdrop-blur-md rounded-full p-1.5 border border-slate-200 shadow-inner">
                 <button
                   type="button"
@@ -397,11 +143,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             )}
           </div>
 
-          <form onSubmit={isForgotPassword ? handleResetPassword : handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
 
             {/* Role picker */}
             <AnimatePresence mode="popLayout">
-              {!isForgotPassword && (
+              {(
                 <motion.div
                   key="role-picker"
                   initial={{ opacity: 0, height: 0 }}
@@ -411,17 +157,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 >
                   <label className="text-sm font-bold text-slate-700 ml-1">I am a...</label>
                   <div className="grid grid-cols-3 gap-3">
-                    {(["child", "parent", "admin"] as Role[]).map((r) => {
+                    {(["child", "parent","admin"] as Role[]).map((r) => {
                       const active = role === r;
                       const styles: Record<Role, string> = {
+                        admin: active ? "bg-teal-50 text-teal-800 border-teal-500" : "bg-white text-slate-500 border-slate-100",
                         child: active
                           ? "bg-gradient-to-br from-[#5EB8F5]/10 to-[#F0F9FF] border-[#5EB8F5] text-[#4CA1D9] shadow-sm"
                           : "bg-white border-slate-100 text-slate-400 hover:border-slate-200 hover:bg-slate-50",
                         parent: active
                           ? "bg-gradient-to-br from-[#A8E6CF]/20 to-[#F0FDF4] border-[#88CFA3] text-[#6EB88D] shadow-sm"
-                          : "bg-white border-slate-100 text-slate-400 hover:border-slate-200 hover:bg-slate-50",
-                        admin: active
-                          ? "bg-gradient-to-br from-[#9b87f5]/20 to-[#f3f0ff] border-[#8b74f5] text-[#7a5cf2] shadow-sm"
                           : "bg-white border-slate-100 text-slate-400 hover:border-slate-200 hover:bg-slate-50",
                       };
                       return (
@@ -447,41 +191,18 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               )}
             </AnimatePresence>
 
-            {/* Name field (signup only) */}
-            <AnimatePresence mode="popLayout">
-              {!isLogin && !isForgotPassword && (
-                <motion.div
-                  key="name-field"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="space-y-2 pt-2"
-                >
-                  <label className="text-sm font-bold text-slate-700 ml-1">Full Name</label>
-                  <div className="relative group">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-[#4CA1D9] transition-colors" />
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Enter your name"
-                      className="w-full pl-12 pr-4 py-4 bg-white border-2 border-slate-100 rounded-[20px] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#5EB8F5]/50 focus:ring-4 focus:ring-[#5EB8F5]/10 transition-all shadow-sm"
-                    />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
+            {!isLogin && <label className="block font-bold text-slate-700">Full Name<input className="block w-full rounded-[20px] border-2 border-slate-100 bg-white p-4" name="fullName" required maxLength={100} value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Enter your name"/></label>}
+            {!isLogin && role==="admin" && <label className="block font-bold text-slate-700">Admin invitation<input className="block w-full rounded-[20px] border-2 border-slate-100 bg-white p-4" name="invite" type="password" required value={invite} onChange={e=>setInvite(e.target.value)} /></label>}
             {/* Email */}
             <div className="space-y-2 pt-2">
-              <label className="text-sm font-bold text-slate-700 ml-1">Email</label>
+              <label className="text-sm font-bold text-slate-700 ml-1">{isLogin?"Email or username":"Email"}</label>
               <div className="relative group">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-[#4CA1D9] transition-colors" />
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
+                  type={isLogin?"text":"email"} name="handle" autoComplete="username" required minLength={3} maxLength={218}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder={isLogin?"Enter your email or username":"Enter your email"}
                   className="w-full pl-12 pr-4 py-4 bg-white border-2 border-slate-100 rounded-[20px] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#5EB8F5]/50 focus:ring-4 focus:ring-[#5EB8F5]/10 transition-all shadow-sm"
                 />
               </div>
@@ -489,7 +210,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
             {/* Password */}
             <AnimatePresence mode="popLayout">
-              {!isForgotPassword && (
+              {true && (
                 <motion.div
                   key="password-field"
                   initial={{ opacity: 0, height: 0 }}
@@ -499,20 +220,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 >
                   <div className="flex justify-between items-center ml-1">
                     <label className="text-sm font-bold text-slate-700">Password</label>
-                    {isLogin && (
-                      <button
-                        type="button"
-                        onClick={() => setIsForgotPassword(true)}
-                        className="text-xs font-semibold text-[#4CA1D9] hover:text-[#6EB88D] transition-colors"
-                      >
-                        Forgot password?
-                      </button>
-                    )}
+                    
                   </div>
                   <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-[#4CA1D9] transition-colors" />
                     <input
-                      type="password"
+                      type="password" name="password" required minLength={isLogin?1:15} autoComplete={isLogin?"current-password":"new-password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
@@ -534,17 +247,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#5EB8F5] to-[#A8E6CF] text-slate-900 font-extrabold text-lg py-4 rounded-[20px] shadow-[0_8px_20px_rgba(94,184,245,0.25)] hover:shadow-[0_12px_25px_rgba(168,230,207,0.35)] transition-all mt-8 border border-white/40 disabled:opacity-70 disabled:cursor-not-allowed"
             >
               <span>
-                {isLoading
-                  ? isForgotPassword
-                    ? "Sending..."
-                    : isLogin
-                    ? "Signing in..."
-                    : "Creating account..."
-                  : isForgotPassword
-                  ? "Send Reset Link"
-                  : isLogin
-                  ? "Sign In"
-                  : "Create Account"}
+                {isLoading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
               </span>
               {!isLoading && (
                 <motion.div animate={{ x: isHovered ? 6 : 0 }} transition={{ duration: 0.2 }}>
@@ -553,50 +256,8 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               )}
             </motion.button>
 
-            {/* Back to login (forgot password mode) */}
-            {isForgotPassword && (
-              <div className="flex justify-center mt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsForgotPassword(false)}
-                  className="text-sm font-semibold text-slate-500 hover:text-[#4CA1D9] transition-colors"
-                >
-                  Back to Login
-                </button>
-              </div>
-            )}
-
-            {/* Social buttons */}
-            {!isForgotPassword && (
-              <>
-                <div className="relative mt-8">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-slate-200" />
-                  </div>
-                  <div className="relative flex justify-center text-xs font-bold">
-                    <span className="px-4 bg-slate-50 text-slate-400 uppercase tracking-widest rounded-full">
-                      Or continue with
-                    </span>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4 mt-6">
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-3 py-3.5 px-4 bg-white hover:bg-slate-50 border-2 border-slate-100 rounded-[20px] text-slate-600 font-bold transition-all shadow-sm hover:border-slate-200"
-                  >
-                    <Chrome className="w-5 h-5 text-slate-700" />
-                    <span>Google</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-3 py-3.5 px-4 bg-white hover:bg-slate-50 border-2 border-slate-100 rounded-[20px] text-slate-600 font-bold transition-all shadow-sm hover:border-slate-200"
-                  >
-                    <Github className="w-5 h-5 text-slate-700" />
-                    <span>GitHub</span>
-                  </button>
-                </div>
-              </>
-            )}
+            {!isLogin && <p>Use at least 15 characters. Keep your password safe to unlock your records.</p>}
+            {error && <p role="alert" className="text-red-700">{error}</p>}
           </form>
 
           {/* Footer */}

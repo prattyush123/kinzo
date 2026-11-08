@@ -1,33 +1,13 @@
 # Kinzo — Designed to Empower
 
-Working student and parent prototype built with React, TypeScript, Vite and Tailwind CSS.
+Kinzo is a local student, parent and school-admin prototype for Eureka! Junior. Use Node.js 24 and run:
 
-## Run locally
+    npm ci --legacy-peer-deps
+    npm run build
+    npm start
 
-Requires Node.js 20.19+ or 22.12+.
+Open http://127.0.0.1:4177. Sign up as a child or parent. Admin signup requires the local installation's private-data/admin-invite.txt. Keep that folder private. Passwords unlock encrypted records and cannot be recovered.
 
-Run npm ci --legacy-peer-deps, then npm run dev. Open the localhost URL printed by Vite.
+In Student Database, open School records and family invitations, create a student record, and share each role-specific invitation privately. The child and parent redeem their own invitations in School records. Linked accounts see new admin entries automatically. Use Link exhibition sample data on the selected student to copy example school, course and dashboard data into that student's encrypted shared records. Repeating the import leaves existing entries intact. Examples are snapshots of prototype data.
 
-The supplied local-demo entry point opens sample student and parent profiles. Add ?role=parent to the URL for the parent view. Learning records are saved in browser localStorage.
-
-## Architecture
-
-- src/app/App.tsx selects the application screens and profile.
-- src/app/pages contains learning, school records, safety and parent interfaces.
-- src/app/contexts/LearningContext.tsx handles lesson completion and progress.
-- src/app/contexts/ERPContext.tsx manages school-record data.
-- src/app/data/courseData.ts supplies the initial learning content.
-- src/local-demo.ts routes Supabase key-value requests to local browser storage.
-- src/app/supabase/functions/server contains the original Hono/Deno backend and PostgreSQL key-value helper.
-
-The hosted backend requires Supabase configuration and environment-provided credentials. The local demonstration uses sample health, location and school records. AI, alerts and hosted authentication require connected services.
-
-## Build
-
-Run npm run build to generate dist/.
-
-## Team
-
-Prattyush Dwivedi, Jeffin Jacob Thomas and Parvathi Unikkat.
-
-See ATTRIBUTIONS.md for third-party acknowledgements.
+Run npm run test:security to check account isolation and encryption. The local Node/SQLite server serves the built frontend and authenticated API. The repository includes the React/TypeScript frontend, school-record sharing, database schema references and third-party acknowledgements. Location, health readings and several third-party features use demonstration data.

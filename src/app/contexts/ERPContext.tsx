@@ -1,3 +1,4 @@
+import { accountStore } from "../../auth/account";
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 
@@ -107,7 +108,7 @@ const STORAGE_KEY = 'kinzo_erp_data';
 
 // Initialize with mock data
 const getInitialData = () => {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = accountStore.getItem(STORAGE_KEY);
   if (stored) {
     try {
       return JSON.parse(stored);
@@ -116,6 +117,9 @@ const getInitialData = () => {
     }
   }
   
+  return sampleERP();
+};
+export function sampleERP(){
   // Default mock data
   return {
     student: {
@@ -259,7 +263,7 @@ export function ERPProvider({ children }: { children: ReactNode }) {
   
   // Save to localStorage whenever data changes
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    accountStore.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [data]);
 
     // Sync with Backend KV Store

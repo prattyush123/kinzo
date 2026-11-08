@@ -1,3 +1,4 @@
+import {linkedRecords} from "../components/SchoolRecords";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Button } from "../components/ui/button";
@@ -6,7 +7,11 @@ import { Badge } from "../components/ui/badge";
 import { ArrowLeft, Download, FileText, Sparkles, CheckCircle2, TrendingUp, Award, Clock } from "lucide-react";
 import { toast } from "sonner";
 
-export function ReportCardPage({ onBack, userName = "Student" }: { onBack: () => void, userName?: string | null }) {
+export function ReportCardPage(props: { onBack: () => void, userName?: string | null }) {
+  return linkedRecords("Report card|Marks",props.onBack) ?? <SampleReportCardPage {...props}/>;
+}
+
+function SampleReportCardPage({ onBack, userName = "Student" }: { onBack: () => void, userName?: string | null }) {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const reportData = {

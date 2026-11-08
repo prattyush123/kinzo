@@ -1,3 +1,4 @@
+import {linkedRecords} from "../components/SchoolRecords";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowLeft, TrendingUp, BookOpen, Award, CheckCircle } from "lucide-react";
@@ -12,7 +13,11 @@ interface AcademicsPageProps {
   onBack: () => void;
 }
 
-export function AcademicsPage({ onBack }: AcademicsPageProps) {
+export function AcademicsPage(props: AcademicsPageProps) {
+  return linkedRecords("Marks|Subject details",props.onBack) ?? <SampleAcademicsPage {...props}/>;
+}
+
+function SampleAcademicsPage({ onBack }: AcademicsPageProps) {
   const { academics } = useERP();
   const [activeTab, setActiveTab] = useState<'overview' | 'subjects'>('overview');
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);

@@ -33,11 +33,11 @@ export function LiveLocationPage({ onBack, childName = "Student" }: { onBack: ()
           </Button>
           <div>
             <h1 className="font-bold text-lg leading-tight">Live Safety Tracker</h1>
-            <p className="text-xs text-muted-foreground">Continuous Coordinate Sync via Supabase</p>
+            <p className="text-xs text-muted-foreground">Simulated route using sample coordinates</p>
           </div>
         </div>
         <Badge variant={isLive ? "default" : "secondary"} className={isLive ? "bg-green-500 hover:bg-green-600" : ""}>
-          {isLive ? <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-white animate-pulse"></span> Tracking Active</span> : "Offline"}
+          {isLive ? <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-white animate-pulse"></span> Demo tracking</span> : "Offline"}
         </Badge>
       </div>
 

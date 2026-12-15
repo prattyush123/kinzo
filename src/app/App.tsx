@@ -179,7 +179,7 @@ function MainApp({profile}: {profile: Profile}) {
 
   return (
     <>
-      {userRole === 'child' && <SOSButton />}
+      {userRole === 'child' && currentPage!=='screentime' && currentPage!=='studyroom' && <SOSButton />}
       {renderContent()}
     </>
   );
@@ -344,6 +344,8 @@ function MainApp({profile}: {profile: Profile}) {
         </>
       );
     }
+
+    if (currentPage === "studyroom") return <StudyRoomPage onBack={navigateToHome} userName={currentUserName}/>;
 
     if (currentPage === "screentime") {
       return (
@@ -694,7 +696,7 @@ function MainApp({profile}: {profile: Profile}) {
                   </div>
                   <div className="mt-4">
                     <h3 className="font-bold text-sm">Study Room</h3>
-                    <p className="text-white/80 text-xs">Live collaboration</p>
+                    <p className="text-white/80 text-xs">Timer & practice chat</p>
                   </div>
                 </div>
               </div>

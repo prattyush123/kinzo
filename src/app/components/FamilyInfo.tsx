@@ -1,3 +1,4 @@
+import {Pomodoro} from "./Pomodoro";
 import {useStudent} from "../components/useStudent";
 import {useEffect,useState} from "react";
 import {api,currentProfile,accountStore,write} from "../../auth/account";
@@ -13,9 +14,11 @@ export function FamilyInfo({kind}:{kind:Kind}){
  const rooms=familyRooms();
  const [choice,choose]=useStudent();
  const room=rooms.find(r=>r.room===choice)||rooms[0];
- return <section className={panel}>
-   <h2 className="text-xl font-extrabold">{{health:"Wellbeing journal",position:"Location sharing",focus:"Focus time"}[kind]}</h2>
+ return <section className={kind==="focus"?"mx-auto w-full max-w-md rounded-[32px] border border-white bg-white p-5 shadow-[0_16px_54px_rgba(39,84,125,0.10)] sm:p-6":panel}>
+   {kind!=="focus"&&<h2 className="text-xl font-extrabold">{{health:"Wellbeing journal",position:"Location sharing"}[kind]}</h2>}
+   <div className={kind==="focus"?(currentProfile()?.role==="child"?"hidden":"mb-2 text-slate-600"):""}>
    {rooms.length>1?<select aria-label="Choose child" className={field} value={room.room} onChange={e=>choose(e.target.value)}>{rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}</select>:<strong>{room?.name}</strong>}
+   </div>
    {room?<Info key={room.room+kind} room={room} kind={kind}/>:<p>Connect a student in ERP first.</p>}
  </section>
 }
@@ -24,7 +27,7 @@ function Info({room,kind}:{room:ReturnType<typeof familyRooms>[number],kind:Kind
  const [value,set]=useState<any>(null),[version,revision]=useState(-1);
  const [busy,lock]=useState(false),[problem,error]=useState(""),[now,tick]=useState(Date.now);
  const [status,notify]=useState("");
- const [duration,change]=useState("25");
+
  const [metric,select]=useState("Sleep (hours)");
  const [number,input]=useState("");
  useEffect(()=>{
@@ -34,22 +37,28 @@ function Info({room,kind}:{room:ReturnType<typeof familyRooms>[number],kind:Kind
        const row=await api("school/family-info",{room:room.room,kind,version:last});
        const data=row.data?JSON.parse(await open(await keyFor(room),room.room,kind,row.data)):null;
        if(!active)return;
-       if(row.data){last=row.version;set(data)}
+       if(row.data){last=row.version;set(data);tick(Date.now())}
        revision(last);error("");
      }catch{if(active)error("Could not refresh. Retrying…")}
      finally{if(active&&(!child||last===0&&version<0))timer=window.setTimeout(refresh,3500)}
    }
    if(!child||version<0)refresh();
-   const clock=window.setInterval(()=>tick(Date.now()),kind==="focus"?1000:10000);
-   return()=>{active=false;clearTimeout(timer);clearInterval(clock)};
+   return()=>{active=false;clearTimeout(timer)};
  },[child,room.room,kind,version<0]);
+ useEffect(()=>{
+   if(kind==="health"||kind==="focus"&&!value?.end)return;
+   const sync=()=>tick(Date.now());
+   const clock=window.setInterval(sync,kind==="focus"?500:10000);
+   document.addEventListener("visibilitychange",sync);
+   return()=>{clearInterval(clock);document.removeEventListener("visibilitychange",sync)};
+ },[kind,value?.end]);
  async function save(next:any){
    lock(true);notify("");
    try{
      const data=await seal(await keyFor(room),room.room,kind,JSON.stringify(next));
      const row=await api("school/family-info",{room:room.room,kind,version,data});
-     revision(row.version);set(next);error("");notify("Saved");input("");tick(Date.now());
-   }catch{error("Save failed. Reload the record and retry.")}
+     revision(row.version);set(next);error("");notify(kind==="focus"?"":"Saved");input("");tick(Date.now());return true;
+   }catch{error("Save failed. Reload the record and retry.");return false}
    finally{lock(false)}
  }
  const feedback=<>{problem&&<p role="alert" className="text-rose-800">{problem} <button className="font-bold underline" onClick={()=>revision(-1)}>Reload</button></p>}{status&&<p role="status" className="text-teal-800">{status}</p>}</>;
@@ -81,16 +90,7 @@ function Info({room,kind}:{room:ReturnType<typeof familyRooms>[number],kind:Kind
    {value?.at&&<button disabled={busy} className="p-3 font-bold text-rose-800" onClick={()=>save(null)}>Clear location</button>}</div>}
    {feedback}
  </>;
- const left=Math.max(0,Math.ceil(((value?.end||0)-now)/1000));
- return <>
-   <p>Study timer shared with the linked parent. Other apps are not monitored or blocked.</p>
-   <p className="text-4xl font-black tabular-nums text-teal-800">{Math.floor(left/60)}:{String(left%60).padStart(2,"0")}</p>
-   <p>{left?"Focus session in progress":value?.end?"Session ended":"No active session"}</p>
-   {child&&<form className="space-y-3" onSubmit={e=>{e.preventDefault();save(left?null:{end:Date.now()+Number(duration)*60000})}}>
-     {!left&&<label>Minutes<input type="number" required min="1" max="180" className={field} value={duration} onChange={e=>change(e.target.value)}/></label>}
-     <button className={button} disabled={busy}>{left?"End session":"Start focus session"}</button>
-   </form>}{feedback}
- </>
+ return <><Pomodoro value={value} child={child} now={now} busy={busy} save={save}/>{feedback}</>
 }
 
 export function Contacts(){

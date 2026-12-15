@@ -1,14 +1,14 @@
+import {FamilyInfo} from "../components/FamilyInfo";
+import {SOSButton} from "../components/SOSButton";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
-import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { ScrollArea } from "../components/ui/scroll-area";
 import { 
-  Users, MessageSquare, Timer, ArrowLeft, Send, 
-  Sparkles, FileText, CheckCircle2, Play, Pause, RotateCcw
+  Users, MessageSquare, ArrowLeft, Send,
+  Sparkles
 } from "lucide-react";
 
 interface Message {
@@ -27,26 +27,14 @@ export function StudyRoomPage({ onBack, userName = "Student" }: { onBack: () => 
     { id: "3", user: "Rahul", text: "Has anyone understood the latest kinematics assignment?", timestamp: "10:05 AM" }
   ]);
   const [newMessage, setNewMessage] = useState("");
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
-  const [timerActive, setTimerActive] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const participants = [
-    { name: userName || "You", status: "Focusing", color: "bg-green-500" },
+    { name: userName || "You", status: "You", color: "bg-green-500" },
     { name: "Rahul", status: "Active", color: "bg-blue-500" },
     { name: "Priya", status: "Away", color: "bg-yellow-500" },
     { name: "Ava (AI)", status: "Helper", color: "bg-purple-500" }
   ];
-
-  useEffect(() => {
-    let interval: any;
-    if (timerActive && timeLeft > 0) {
-      interval = setInterval(() => setTimeLeft(t => t - 1), 1000);
-    } else if (timeLeft === 0) {
-      setTimerActive(false);
-    }
-    return () => clearInterval(interval);
-  }, [timerActive, timeLeft]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -81,61 +69,25 @@ export function StudyRoomPage({ onBack, userName = "Student" }: { onBack: () => 
     setNewMessage("");
   };
 
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={onBack}>
+          <Button variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="font-bold text-lg leading-tight">Physics Collaboration</h1>
-            <p className="text-xs text-muted-foreground">3 Students • 1 AI Assistant</p>
+            <h1 className="font-bold text-lg leading-tight">Study Room</h1>
+            <p className="text-xs text-muted-foreground">Practice chat · Sample participants</p>
           </div>
         </div>
-        <Badge variant="secondary" className="bg-green-100 text-green-700">
-          <span className="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
-          Live Room
-        </Badge>
+        <SOSButton inline/>
       </div>
 
       <div className="flex-1 p-4 flex flex-col md:flex-row gap-4 max-w-6xl mx-auto w-full">
         {/* Left Column: Tools & Presence */}
-        <div className="w-full md:w-1/3 flex flex-col gap-4">
-          {/* Pomodoro Timer */}
-          <Card className="border-none shadow-sm bg-gradient-to-br from-indigo-50 to-purple-50">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Timer className="w-4 h-4 text-indigo-500" />
-                Group Focus Timer
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-black text-center text-indigo-900 mb-4 tracking-tighter">
-                {formatTime(timeLeft)}
-              </div>
-              <div className="flex justify-center gap-2">
-                <Button 
-                  size="sm" 
-                  variant={timerActive ? "outline" : "default"}
-                  onClick={() => setTimerActive(!timerActive)}
-                  className={!timerActive ? "bg-indigo-600 hover:bg-indigo-700" : ""}
-                >
-                  {timerActive ? <Pause className="w-4 h-4 mr-1" /> : <Play className="w-4 h-4 mr-1" />}
-                  {timerActive ? "Pause" : "Start"}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => { setTimeLeft(25 * 60); setTimerActive(false); }}>
-                  <RotateCcw className="w-4 h-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="w-full md:w-5/12 flex flex-col gap-4">
+          <FamilyInfo kind="focus"/>
 
           {/* Active Participants */}
           <Card className="border-none shadow-sm flex-1">
@@ -216,9 +168,6 @@ export function StudyRoomPage({ onBack, userName = "Student" }: { onBack: () => 
               onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }}
               className="flex items-center gap-2"
             >
-              <Button type="button" variant="ghost" size="icon" className="shrink-0 text-slate-400">
-                <FileText className="w-4 h-4" />
-              </Button>
               <Input 
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
@@ -226,7 +175,7 @@ export function StudyRoomPage({ onBack, userName = "Student" }: { onBack: () => 
                 className="rounded-full bg-slate-50 border-none focus-visible:ring-1 focus-visible:ring-indigo-500"
               />
               <Button 
-                type="submit" 
+                type="submit" aria-label="Send practice message"
                 size="icon" 
                 disabled={!newMessage.trim()}
                 className="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700"

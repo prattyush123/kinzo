@@ -1,0 +1,96 @@
+.pomo {
+  --from: #3a91ed;
+  --to: #51d5b2;
+  --ink: #166394;
+  --wash: #edf8ff;
+  --track: #e6f0f6;
+  color: #162a46;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.pomo[data-phase=short] {
+  --from: #14ac91;
+  --to: #b8dc64;
+  --ink: #126954;
+  --wash: #edfbf2;
+  --track: #e2f3e9;
+}
+.pomo[data-phase=long] {
+  --from: #7962d9;
+  --to: #79bdfc;
+  --ink: #574598;
+  --wash: #f3f1ff;
+  --track: #ece9fa;
+}
+.pomo-wheel[data-final=true] { --from: #fb8558; --to: #ffcb59; --ink: #9d4117; --wash: #fff6e6; }
+.pomo button {
+  display: inline-flex; align-items:center; justify-content:center; gap:9px;
+  min-height:44px; min-width:44px; cursor:pointer; border-radius:16px;
+  font-weight:700; transition:background .22s ease,transform .2s ease,box-shadow .2s ease;
+}
+.pomo button svg {width:20px;height:20px;}
+.pomo button:focus-visible,.pomo input:focus-visible {outline:3px solid var(--ink);outline-offset:3px;}
+.pomo button:disabled {cursor:default;}
+.pomo button:enabled:active {transform:scale(.96);}
+.pomo-head,.pomo-head h2,.pomo-head>div,.pomo-rounds,.pomo-rounds>div,.pomo-controls,.pomo-next {
+  display:flex;align-items:center;justify-content:center;
+}
+.pomo-head {justify-content:space-between;gap:6px;}
+.pomo-head h2 {font-size:clamp(18px,6cqw,23px);font-weight:850;letter-spacing:-.035em;gap:8px;}
+.pomo-head h2 svg {color:var(--ink);}
+.pomo-head>div {gap:8px;}
+.pomo-head button {color:#536881;background:#f4f7fb;}
+.pomo-head button:is([aria-pressed=true],[aria-expanded=true],:hover){background:var(--wash);color:var(--ink);}
+.pomo-modes {
+  display:grid;grid-template-columns:.82fr 1.12fr 1.06fr;
+  margin-top:17px; padding:4px; background:#f2f6fa; border-radius:20px;
+}
+.pomo-modes button {font-size:clamp(12px,4cqw,14px);color:#52667d;padding:0 4px;line-height:1.15;}
+.pomo-modes button[aria-pressed=true] {color:var(--ink);background:white;box-shadow:0 2px 7px #16345b18,0 1px 2px #16345b0c;}
+.pomo-modes button:enabled:hover{color:var(--ink);}
+.pomo-view {margin-top:16px;padding:10px 12px;text-align:center;color:var(--ink);background:var(--wash);border-radius:16px;font-weight:700;}
+.pomo-wheel {
+  position:relative;margin:10px auto 0;aspect-ratio:1;
+  width:min(100%,clamp(240px,39svh,328px));container-type:inline-size;
+  color:var(--ink);border-radius:50%;
+  background:radial-gradient(circle,var(--wash) 65%,transparent 71%);
+  transition:color .35s ease;
+}
+.pomo-dial {position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.pomo-dial stop {transition:stop-color .45s;}
+.pomo-dial circle {transition:stroke .4s ease;}
+.pomo-dial .pomo-arc {transition:stroke-dashoffset .3s linear;}
+.pomo-tip {transform-origin:150px 150px;filter:drop-shadow(0 2px 3px #17367040);transition:transform .3s linear;}
+.pomo-center {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqw;}
+.pomo-art {width:32cqw;height:15cqw;}
+.pomo-digits {font-size:20cqw;font-weight:800;letter-spacing:-.015em;line-height:1.12;color:#142742;}
+.pomo-state {font-size:clamp(12px,4.2cqw,14px);font-weight:800;letter-spacing:.14em;text-transform:uppercase;}
+.pomo-rounds {gap:13px;font-size:14px;font-weight:700;color:#465d76;}
+.pomo-rounds>div {gap:7px;}
+.pomo-rounds i {display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#e4ebf2;}
+.pomo-rounds i[data-state=done] {background:#168673;color:white;}
+.pomo-rounds i[data-state=active] {background:var(--from);border:3px solid white;box-shadow:0 0 0 1.5px var(--from);}
+.pomo-controls {margin:23px auto 0;gap:clamp(8px,4cqw,16px);max-width:372px;}
+.pomo-controls button {height:54px;padding:0 15px;background:#f1f5f9;color:#38526f;border-radius:19px;}
+.pomo-controls button:enabled:hover {transform:translateY(-2px);box-shadow:0 6px 12px #14213d15;}
+.pomo-controls button.pomo-main {
+  flex:1;color:#112e43;font-size:17px;font-weight:800;padding:0 8px;line-height:1.1;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--from) 70%,white),color-mix(in srgb,var(--to) 72%,white));
+  box-shadow:0 7px 20px color-mix(in srgb,var(--from) 20%,transparent);
+}
+.pomo-controls button.pomo-main svg {width:18px;height:18px;}
+.pomo-next {margin:22px auto 0;padding:13px 16px;gap:9px;border-radius:17px;background:var(--wash);color:var(--ink);font-weight:600;font-size:14px;}
+.pomo-next b {margin-left:auto;white-space:nowrap;font-weight:800;}
+.pomo-settings h3 {font-weight:800;font-size:20px;margin-top:24px;}
+.pomo-settings p {margin:8px 0 18px;font-size:14px;color:#485f77;}
+.pomo-settings label {display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-weight:700;}
+.pomo-settings input {width:92px;min-height:46px;padding:8px 12px;border-radius:14px;background:var(--wash);color:var(--ink);font-size:16px;}
+@container (max-width:285px) {
+ .pomo-controls button {padding:0 12px;}
+ .pomo-controls button.pomo-main {gap:6px;font-size:15px;}
+ .pomo-next {font-size:12px;padding:12px;}
+ .pomo-head h2 svg {display:none;}
+}
+@media (prefers-reduced-motion:reduce) {
+ .pomo *, .pomo button, .pomo-dial stop, .pomo-dial circle, .pomo-dial .pomo-arc {transition:none;}
+}

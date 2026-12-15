@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {monthSummary,currentRecords,markOf,parseMarks,localDate} from "../src/app/data/academic.mjs";
+import {monthSummary,currentRecords,publishedMarks,markOf,parseMarks,localDate} from "../src/app/data/academic.mjs";
 const day=(date,status)=>({date,category:"Attendance",status});
 test("attendance corrections, late, holiday and month boundary",()=>{
  const days=currentRecords([day("2026-01-31","late"),day("2026-01-31","absent"),day("2026-01-12","absent"),day("2026-01-04","holiday"),day("2025-12-30","present")]);
@@ -20,4 +20,21 @@ test("CSV quoting, decimal, zero, duplicate and invalid rows",()=>{
  assert.equal(parse('a,"Art, Design",9.5,10')[0].score,9.5);
  assert.equal(parse("a,Math,0,10")[0].score,0);
  for(const row of ["a,math,3,10\na,Math,4,10","a,X,11,10","a,X,-1,10","a,X,0,0","b,X,1,10","a,X,,10",'a,"X,1,10',"a,X,1,10,x"])assert.throws(()=>parse(row));
+});
+
+import {minutes,overlaps} from "../src/app/data/academic.mjs";
+test("timetable overlaps, invalid durations and adjacent slots",()=>{
+ const day=[{time:"12:00",duration:"1h"}];
+ assert.equal(minutes("1h 30m"),90);
+ assert.equal(minutes("0m"),0);
+ assert.equal(minutes("9min"),0);
+ assert.equal(overlaps({time:"11:45",duration:"30m"},day),true);
+ assert.equal(overlaps({time:"13:00",duration:"1h"},day),false);
+ assert.equal(overlaps({time:"23:45",duration:"1h"},day),true);
+});
+
+test("latest result follows assessment date then publication order",()=>{
+ const mark=(id,date)=>({id,category:"Marks",title:"Science",date,score:id,maxScore:10});
+ const grades=publishedMarks([mark(3,"2026-03-01"),mark(2,"2026-04-01"),mark(1,"2026-04-01")]);
+ assert.deepEqual(grades.map(g=>g.score),[2,1,3]);
 });

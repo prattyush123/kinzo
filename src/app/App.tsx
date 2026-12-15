@@ -1,3 +1,5 @@
+import {localDate} from "./data/academic.mjs";
+import {accountStore as sessionStore} from "../auth/account";
 import {lazy} from "react";
 
 import { logout, type Profile } from "../auth/account";
@@ -13,42 +15,40 @@ import {
 import { ERPProvider } from "./contexts/ERPContext";
 import { LoginPage } from "./pages/LoginPage";
 const ParentDashboard=lazy(()=>import("./pages/ParentDashboard").then(m=>({default:m.ParentDashboard})));
-import { ParentCommunityPage } from "./pages/ParentCommunityPage";
+const ParentCommunityPage=lazy(()=>import("./pages/ParentCommunityPage").then(m=>({default:m.ParentCommunityPage})));
 const AIStudyPlannerPage=lazy(()=>import("./pages/AIStudyPlannerPage").then(m=>({default:m.AIStudyPlannerPage})));
-import { GrowthTimelinePage } from "./pages/GrowthTimelinePage";
-import { SkillDetailPage } from "./pages/SkillDetailPage";
-import { SubjectDetailPage } from "./pages/SubjectDetailPage";
-import { CourseDetailPage } from "./pages/CourseDetailPage";
+const GrowthTimelinePage=lazy(()=>import("./pages/GrowthTimelinePage").then(m=>({default:m.GrowthTimelinePage})));
+const SkillDetailPage=lazy(()=>import("./pages/SkillDetailPage").then(m=>({default:m.SkillDetailPage})));
+const SubjectDetailPage=lazy(()=>import("./pages/SubjectDetailPage").then(m=>({default:m.SubjectDetailPage})));
+const CourseDetailPage=lazy(()=>import("./pages/CourseDetailPage").then(m=>({default:m.CourseDetailPage})));
 import { GreetingBanner } from "./components/GreetingBanner";
 import { QuickStats } from "./components/QuickStats";
 import { DreamToSkillCard } from "./components/DreamToSkillCard";
 import { ScreenTimeCard } from "./components/ScreenTimeCard";
 import { TimetableCard } from "./components/TimetableCard";
 import { HealthChartCard } from "./components/HealthChartCard";
-import { FocusTracker } from "./components/FocusTracker";
 import { BottomNavbar } from "./components/BottomNavbar";
-import { DreamToSkillPage } from "./pages/DreamToSkillPage";
-import { ScreenTimePage } from "./pages/ScreenTimePage";
-import { TimetablePage } from "./pages/TimetablePage";
+const DreamToSkillPage=lazy(()=>import("./pages/DreamToSkillPage").then(m=>({default:m.DreamToSkillPage})));
+const ScreenTimePage=lazy(()=>import("./pages/ScreenTimePage").then(m=>({default:m.ScreenTimePage})));
+const TimetablePage=lazy(()=>import("./pages/TimetablePage").then(m=>({default:m.TimetablePage})));
 const HealthChartPage=lazy(()=>import("./pages/HealthChartPage").then(m=>({default:m.HealthChartPage})));
-import { FocusTrackerPage } from "./pages/FocusTrackerPage";
-import { LearningPage } from "./pages/LearningPage";
+const LearningPage=lazy(()=>import("./pages/LearningPage").then(m=>({default:m.LearningPage})));
 const HealthPage=lazy(()=>import("./pages/HealthPage").then(m=>({default:m.HealthPage})));
-import { EmergencyPage } from "./pages/EmergencyPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { ERPPage } from "./pages/ERPPage";
-import { AttendancePage } from "./pages/AttendancePage";
-import { AcademicsPage } from "./pages/AcademicsPage";
-import { ActivitiesPage } from "./pages/ActivitiesPage";
-import { TeacherChatPage } from "./pages/TeacherChatPage";
+const EmergencyPage=lazy(()=>import("./pages/EmergencyPage").then(m=>({default:m.EmergencyPage})));
+const ProfilePage=lazy(()=>import("./pages/ProfilePage").then(m=>({default:m.ProfilePage})));
+const ERPPage=lazy(()=>import("./pages/ERPPage").then(m=>({default:m.ERPPage})));
+const AttendancePage=lazy(()=>import("./pages/AttendancePage").then(m=>({default:m.AttendancePage})));
+const AcademicsPage=lazy(()=>import("./pages/AcademicsPage").then(m=>({default:m.AcademicsPage})));
+const ActivitiesPage=lazy(()=>import("./pages/ActivitiesPage").then(m=>({default:m.ActivitiesPage})));
+const TeacherChatPage=lazy(()=>import("./pages/TeacherChatPage").then(m=>({default:m.TeacherChatPage})));
 import { LearningProvider, useLearning } from "./contexts/LearningContext";
 const AdminDashboard=lazy(()=>import("./pages/AdminDashboard").then(m=>({default:m.AdminDashboard})));
-import { ChildAIChatPage } from "./pages/ChildAIChatPage";
+const ChildAIChatPage=lazy(()=>import("./pages/ChildAIChatPage").then(m=>({default:m.ChildAIChatPage})));
 import { OfflineIndicator } from "./components/OfflineIndicator";
 const StudyRoomPage=lazy(()=>import("./pages/StudyRoomPage").then(m=>({default:m.StudyRoomPage})));
-import { AssignmentsPage } from "./pages/AssignmentsPage";
-import { LiveLocationPage } from "./pages/LiveLocationPage";
-import { ReportCardPage } from "./pages/ReportCardPage";
+const AssignmentsPage=lazy(()=>import("./pages/AssignmentsPage").then(m=>({default:m.AssignmentsPage})));
+const LiveLocationPage=lazy(()=>import("./pages/LiveLocationPage").then(m=>({default:m.LiveLocationPage})));
+const ReportCardPage=lazy(()=>import("./pages/ReportCardPage").then(m=>({default:m.ReportCardPage})));
 const AnalyticsDashboard=lazy(()=>import("./pages/AnalyticsDashboard").then(m=>({default:m.AnalyticsDashboard})));
 const AdminPluginSettings=lazy(()=>import("./pages/AdminPluginSettings").then(m=>({default:m.AdminPluginSettings})));
 
@@ -67,7 +67,6 @@ type Page =
   | "screentime"
   | "timetable"
   | "healthchart"
-  | "focustracker"
   | "skilldetail"
   | "subjectdetail"
   | "coursedetail"
@@ -100,7 +99,7 @@ function MainApp({profile}: {profile: Profile}) {
   const { subjects, toggleLessonComplete } = useLearning();
   const [currentPage, setCurrentPage] = useState<Page>("home");
   const {role: userRole, id: currentUserId, name: currentUserName} = profile;
-  const currentUserEmail = "";
+  const currentUserEmail = profile.handle||"";
   const [selectedSkill, setSelectedSkill] = useState<any>(null);
   const [selectedSubjectId, setSelectedSubjectId] = useState<
     string | null
@@ -136,62 +135,18 @@ function MainApp({profile}: {profile: Profile}) {
   useEffect(() => {
     if (userRole !== "child") return;
 
-    const generateSmartReminders = () => {
-      const now = new Date();
-      const hour = now.getHours();
-      
-      const reminders = [];
-      
-      if (hour >= 14 && hour < 17) {
-        reminders.push({
-          delay: 15000,
-          type: "study" as const,
-          title: "🧠 Smart Reminder: Peak Focus",
-          message: "You usually focus best at this time. Let's tackle that Math assignment!",
-        });
-      }
-
-      reminders.push(
-        {
-          delay: 35000,
-          type: "achievement" as const,
-          title: "🌟 AI Study Planner",
-          message: "Based on your progress, you're 2 days ahead of schedule! Keep it up.",
-        },
-        {
-          delay: 60000,
-          type: "warning" as const,
-          title: "⚠️ Ergonomics Alert",
-          message: "You've been studying for a while. Let's do a 2-minute stretch.",
-        },
-        {
-          delay: 90000,
-          type: "info" as const,
-          title: "💧 Health sync",
-          message: "Hydration check: Grab a glass of water to keep your brain active!",
+    const shown=new Set<string>();
+    function check(){
+      const now=new Date(),today=now.toLocaleDateString("en-US",{weekday:"short"});
+      const tasks=JSON.parse(sessionStore.getItem("schedule")||"{}")[today]||[];
+      for(const t of tasks){
+        const id=t.id+now.toDateString();
+        if((!t.completed||t.completedOn!==localDate(now))&&!shown.has(id)&&t.time===now.toTimeString().slice(0,5)){
+          shown.add(id);addNotification({type:"info",title:"Timetable",message:t.activity,duration:10000});
         }
-      );
-
-      return reminders;
-    };
-
-    const notificationSchedule = generateSmartReminders();
-
-    const timers = notificationSchedule.map(
-      ({ delay, type, title, message }) =>
-        setTimeout(
-          () =>
-            addNotification({
-              type,
-              title,
-              message,
-              duration: 8000,
-            }),
-          delay,
-        ),
-    );
-
-    return () => timers.forEach(clearTimeout);
+      }
+    }
+    check();const timer=setInterval(check,20000);return()=>clearInterval(timer);
   }, [userRole]);
 
   const handleLogout = () => logout().catch(() => window.alert("Sign-out failed. Please retry."));
@@ -494,20 +449,6 @@ function MainApp({profile}: {profile: Profile}) {
       );
     }
 
-    if (currentPage === "focustracker") {
-      return (
-        <motion.div
-          key="focustracker"
-          initial={{ opacity: 0, x: 100 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -100 }}
-          transition={{ duration: 0.3 }}
-        >
-          <FocusTrackerPage onBack={navigateToHome} />
-        </motion.div>
-      );
-    }
-
     // Main tab pages (accessed via bottom navbar)
     if (currentPage === "learning") {
       return (
@@ -727,15 +668,6 @@ function MainApp({profile}: {profile: Profile}) {
           <div className="max-w-lg mx-auto p-6">
             {/* Greeting Banner */}
             <GreetingBanner userName={currentUserName} />
-
-            {/* Quick Stats */}
-            <p className="mb-2 text-sm font-semibold text-slate-600">Wellbeing preview · Sample data</p>
-            <QuickStats />
-
-            {/* Focus Tracker */}
-            <FocusTracker
-              onClick={() => setCurrentPage("focustracker")}
-            />
 
             {/* Main Grid */}
             <div className="grid grid-cols-2 gap-4 mb-6">

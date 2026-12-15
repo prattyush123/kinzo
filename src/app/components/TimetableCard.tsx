@@ -1,3 +1,4 @@
+import {accountStore} from "../../auth/account";
 import { Calendar } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -6,13 +7,8 @@ interface TimetableCardProps {
 }
 
 export function TimetableCard({ onClick }: TimetableCardProps) {
-  const schedule = [
-    { time: '09:00', activity: 'Math Class', color: 'bg-[#4CA1D9]' },
-    { time: '11:00', activity: 'Art Time', color: 'bg-[#FFD166]' },
-    { time: '14:00', activity: 'Sports', color: 'bg-[#88BCA1]' },
-    { time: '16:00', activity: 'Reading', color: 'bg-[#FF6B6B]' },
-  ];
-
+  const today=new Date().toLocaleDateString("en-US",{weekday:"short"});
+  const schedule=(JSON.parse(accountStore.getItem("schedule")||"{}")[today]||[]).slice(0,4);
   return (
     <motion.div
       whileHover={{ y: -4, scale: 1.02 }}
@@ -30,7 +26,7 @@ export function TimetableCard({ onClick }: TimetableCardProps) {
       </div>
       
       <div className="space-y-4 relative z-10">
-        {schedule.map((item, index) => (
+        {!schedule.length&&<p className="text-sm text-slate-600">Plan your day</p>}{schedule.map((item, index) => (
           <div key={index} className="flex items-center gap-3 group/item">
             <div className={`w-2.5 h-2.5 rounded-full ${item.color} shadow-sm group-hover/item:scale-125 transition-transform`} />
             <span className="text-[11px] font-bold text-slate-400 w-10 tracking-wide">{item.time}</span>

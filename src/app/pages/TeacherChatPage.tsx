@@ -1,128 +1,80 @@
-import { useState, useRef, useEffect } from "react";
-import { motion } from "motion/react";
-import { ArrowLeft, Send, Paperclip, Smile } from "lucide-react";
-import { useERP } from "../contexts/ERPContext";
+import {useStudent} from "../components/useStudent";
+import {useState,useEffect,useRef} from "react";
+import {ArrowLeft,Send} from "lucide-react";
+import {api,currentProfile} from "../../auth/account";
+import {familyRooms,keyFor} from "../../auth/family";
+import {open,seal} from "../../auth/crypto.mjs";
 
-interface TeacherChatPageProps {
-  teacher: any;
-  onBack: () => void;
+const labels={child:"Student",admin:"School",parent:"Parent"};
+export function SchoolChat(){
+  const rooms=familyRooms().filter(r=>!(r as any).demoId);
+  const [choice,choose]=useStudent();
+  const room=rooms.find(r=>r.room===choice)||rooms[0];
+  if(!room)return <p className="p-5">Connect a student first.</p>;
+  return <section className="mx-auto mt-4 max-w-2xl rounded-[28px] bg-white p-5 shadow-sm">
+    <h2 className="text-xl font-extrabold">School messages</h2>
+    <p className="my-2 text-sm text-slate-600">Shared with the student, linked parent and school. Messages stay in this record.</p>
+    {rooms.length>1?<select aria-label="Message student" className="w-full rounded-xl border p-3" value={room.room} onChange={e=>choose(e.target.value)}>
+      {rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}
+    </select>:<strong>{room.name}</strong>}
+    <Thread key={room.room} room={room}/>
+  </section>;
 }
-
-export function TeacherChatPage({ teacher, onBack }: TeacherChatPageProps) {
-  const { messages: allMessages, addMessage } = useERP();
-  const teacherId = teacher?.teacherId || 'teacher-unknown';
-  const teacherName = teacher?.teacher || "Teacher";
-  
-  // Filter messages for this teacher
-  const teacherMessages = allMessages
-    .filter(msg => msg.teacherId === teacherId)
-    .map(msg => ({
-      id: msg.id,
-      text: msg.text,
-      sender: msg.sender,
-      time: formatTime(msg.timestamp),
-    }));
-  
-  const [inputText, setInputText] = useState("");
-  const endOfMessagesRef = useRef<HTMLDivElement>(null);
-
-  const handleSend = () => {
-    if (!inputText.trim()) return;
-    
-    // Add message to context
-    addMessage({
-      teacherId,
-      teacherName,
-      studentId: 'student-1',
-      text: inputText,
-      sender: 'parent',
-      read: true,
-    });
-    
-    setInputText("");
-  };
-  
-  function formatTime(timestamp: string) {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  }
-
-  useEffect(() => {
-    endOfMessagesRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [allMessages]);
-
-  return (
-    <div className="flex flex-col h-screen max-w-lg mx-auto bg-gray-50">
-      {/* Header */}
-      <div className="bg-white px-4 py-4 shadow-sm z-10 flex items-center gap-3">
-        <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-          <ArrowLeft className="w-5 h-5 text-gray-600" />
-        </button>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-soft-blue flex items-center justify-center text-calm-blue font-bold text-lg">
-            {teacherName.charAt(0)}
-          </div>
-          <div>
-            <h2 className="font-bold text-gray-800 leading-tight">{teacherName}</h2>
-            <span className="text-xs text-sage-green font-medium flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-sage-green"></span> Online
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Chat Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        <div className="text-center text-xs text-gray-400 mb-6">Today</div>
-        
-        {teacherMessages.map((msg) => (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            key={msg.id}
-            className={`flex ${msg.sender === 'parent' ? 'justify-end' : 'justify-start'}`}
-          >
-            <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
-              msg.sender === 'parent' 
-                ? 'bg-calm-blue text-white rounded-tr-sm shadow-sm' 
-                : 'bg-white text-gray-800 rounded-tl-sm shadow-sm border border-gray-100'
-            }`}>
-              <p className="text-sm">{msg.text}</p>
-              <div className={`text-[10px] mt-1 text-right ${msg.sender === 'parent' ? 'text-white/70' : 'text-gray-400'}`}>
-                {msg.time}
-              </div>
-            </div>
-          </motion.div>
-        ))}
-        <div ref={endOfMessagesRef} />
-      </div>
-
-      {/* Input Area */}
-      <div className="bg-white p-4 border-t border-gray-100">
-        <div className="flex items-center gap-2 bg-gray-50 rounded-full p-1 pl-4 pr-1 border border-gray-200 focus-within:border-calm-blue focus-within:ring-1 focus-within:ring-calm-blue/30 transition-all">
-          <button className="text-gray-400 hover:text-calm-blue transition-colors">
-            <Smile className="w-5 h-5" />
-          </button>
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder="Type a message..."
-            className="flex-1 bg-transparent border-none outline-none text-sm py-2 px-2 text-gray-700 placeholder:text-gray-400"
-          />
-          <button className="text-gray-400 hover:text-calm-blue transition-colors p-2">
-            <Paperclip className="w-5 h-5" />
-          </button>
-          <button 
-            onClick={handleSend}
-            disabled={!inputText.trim()}
-            className="w-9 h-9 rounded-full bg-calm-blue flex items-center justify-center text-white disabled:opacity-50 disabled:bg-gray-300 transition-colors"
-          >
-            <Send className="w-4 h-4 ml-0.5" />
-          </button>
-        </div>
-      </div>
+function Thread({room}:{room:ReturnType<typeof familyRooms>[number]}){
+  const role=currentProfile()!.role;
+  const [items,setItems]=useState<any[]>([]),[text,setText]=useState("");
+  const [status,setStatus]=useState("Loading messages…"),[saving,setSaving]=useState(false);
+  const [failure,fail]=useState("");
+  const nonce=useRef(crypto.randomUUID());
+  const list=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    let live=true,after=0,timer:number;
+    async function receive(){
+      let delay=1800;
+      try{
+        const rows=await api("school/chat",{room:room.room,after});
+        if(!live)return;
+        if(rows.length){
+          const key=await keyFor(room);
+          const fresh=await Promise.all(rows.map(async r=>({...r,text:await open(key,room.room,"chat/"+r.role+"/"+r.nonce,r.data)})));
+          if(!live)return;
+          const box=list.current;
+          const bottom=!after||!box||box.scrollHeight-box.clientHeight-box.scrollTop<65;
+          after=rows.at(-1).id;
+          setItems(old=>old.concat(fresh));
+          if(bottom)requestAnimationFrame(()=>{if(box)box.scrollTop=box.scrollHeight});
+          if(rows.length===100)delay=0;
+        }
+        setStatus(after?"":"No messages yet.");
+      }catch(e){if(live)setStatus(e instanceof Error?e.message:"Could not refresh. Retrying…")}
+      finally{if(live)timer=window.setTimeout(receive,delay)}
+    }
+    receive();return()=>{live=false;clearTimeout(timer)};
+  },[room.room]);
+  return <>
+    <div className="my-3 max-h-80 space-y-3 overflow-y-auto rounded-2xl bg-slate-50 p-3" role="log" ref={list}>
+      {status&&<p className="text-sm text-slate-600">{status}</p>}
+      {items.map(m=><article key={m.id} className={"w-fit max-w-[90%] rounded-2xl p-3 "+(role===m.role?"ml-auto bg-emerald-100":"bg-sky-100")}>
+        <small className="font-semibold">{labels[m.role]} · {new Date(m.stamp).toLocaleString()}</small>
+        <p className="whitespace-pre-wrap break-words">{m.text}</p>
+      </article>)}
     </div>
-  );
+    <form className="flex gap-2" onSubmit={async e=>{
+      e.preventDefault();if(!text.trim()||saving)return;
+      setSaving(true);fail("");
+      try{
+        const data=await seal(await keyFor(room),room.room,"chat/"+role+"/"+nonce.current,text.trim());
+        await api("school/chat",{room:room.room,nonce:nonce.current,data,after:items.at(-1)?.id||0});
+        setText("");nonce.current=crypto.randomUUID();
+      }catch{fail("Delivery unconfirmed. Send again to retry.")}
+      finally{setSaving(false)}
+    }}>
+      <input aria-label="Message" className="min-w-0 flex-1 rounded-xl border p-3" placeholder="Write a message" disabled={saving} value={text} maxLength={1200} onChange={e=>{nonce.current=crypto.randomUUID();setText(e.target.value)}}/>
+      <button disabled={!text.trim()||saving} className="flex items-center gap-2 rounded-xl bg-teal-800 px-4 text-white disabled:opacity-60"><Send size={16}/>{saving?"Sending…":"Send"}</button>
+    </form>
+    {failure&&<p role="alert">{failure}</p>}
+  </>;
+}
+export function TeacherChatPage({onBack}:{onBack:()=>void,teacher:any}){
+ return <main className="min-h-screen bg-gradient-to-br from-sky-50 to-emerald-50 p-4 pb-40"><button className="flex gap-2 rounded-full bg-white p-3 font-bold" onClick={onBack}><ArrowLeft/>Back to ERP</button><SchoolChat/></main>
 }

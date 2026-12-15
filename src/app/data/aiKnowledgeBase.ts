@@ -831,8 +831,8 @@ export const aiKnowledgeBase: AITopic[] = [
       {
         question: "What is Kinzo?",
         answer:
-          "Kinzo is your AI-powered learning and safety companion! Features: 1) Complete CBSE curriculum with 7 subjects. 2) Health tracking. 3) Screen time management. 4) Focus modes. 5) Gamified learning with XP. 6) Mental health support. I'm Ava, your AI buddy here 24/7 to help you learn, grow, and stay safe! 💙",
-        keywords: ["kinzo", "app", "features", "about", "what is"],
+          "Kinzo connects students, parents and teachers. Students can track lessons, read school updates and share progress with a linked parent. Ava uses offline study notes.",
+        keywords: ["kinzo", "app", "features"],
       },
       {
         question: "How do I earn XP?",
@@ -860,142 +860,32 @@ export const aiKnowledgeBase: AITopic[] = [
       },
     ],
   },
-  {
-    category: "Emergency & Safety",
-    topics: [
-      {
-        question: "emergency",
-        answer:
-          "🚨 I've notified your parents immediately! Stay calm and stay safe. If you're in immediate danger, call emergency services: India - 100 (Police), 108 (Ambulance), 112 (Emergency). Your location is being shared with your parents. You're not alone - help is on the way! 🛡️",
-        keywords: ["emergency", "danger", "help", "sos", "urgent"],
-      },
-      {
-        question: "help",
-        answer:
-          "I'm here to help you! For emergencies, your parents have been notified. If this is urgent or you're in danger, call emergency services immediately (100/108/112 in India). For non-emergencies, I can help with: study questions, health tips, mental health support, or just chat. What do you need? 💙",
-        keywords: ["help", "need help", "assist", "support"],
-      },
-      {
-        question: "I need to talk to someone",
-        answer:
-          "It's brave to reach out! Talk to: 1) Your parents - they care deeply. 2) School counselor. 3) Trusted teacher. 4) Helplines: Childline India 1098 (24/7), NIMHANS Mental Health 080-46110007, iCall 91529 87821. Remember: asking for help is a strength, not weakness. You matter and people want to help you! 🤗",
-        keywords: ["talk", "someone", "counselor", "helpline", "support"],
-      },
-    ],
-  },
-];
-
-export const defaultResponses = [
-  "That's an interesting question! I can help you with Mathematics, Science, Computer Science, Social Science, History, Creative Writing, Art & Design, Study Tips, Health & Wellness, and Mental Health support. What would you like to explore? 😊",
-  'I\'m here to support your learning journey! Try asking specific questions like "How do I solve quadratic equations?" or "What is photosynthesis?" or "I\'m feeling stressed" or "How do I improve my focus?" I\'m listening! 💙',
-  "Hmm, I'm not sure about that specific topic yet, but I'm learning every day! Could you rephrase your question or ask about a subject I know well? I specialize in all CBSE Class 10 subjects plus mental health and study support! 🌟",
-  "Great question! I can help with academic subjects (Math, Science, English, Social Science, Computer Science), study techniques, wellness tips, career guidance, and emotional support. What's on your mind today? 🎯",
-  "I'm Ava, your AI learning buddy! Ask me anything about your studies, mental health, time management, or just chat. I'm here for you 24/7! What would you like to know? 💙",
-];
+ ];
 
 export function findAnswer(query: string): string {
-  const lowerQuery = query.toLowerCase().trim();
-
-  // Emergency keywords - highest priority
-  if (
-    lowerQuery.includes("emergency") ||
-    lowerQuery.includes("danger") ||
-    lowerQuery.includes("sos")
-  ) {
-    return "🚨 EMERGENCY MODE: I've notified your parents immediately! Stay calm and stay safe. If you're in immediate danger, call emergency services: India - 100 (Police), 108 (Ambulance), 112 (Emergency). Your location is being shared. Help is on the way! 🛡️";
+  const text=query.toLowerCase().trim();
+  if (/\b(emergency|unsafe|sos|danger|suicid\w*|self[ -]?harm|abuse[ds]?|hurt myself|kill myself|want to die|end my life|harm myself|not safe|being hurt|don.t want to live)\b/.test(text)){
+    return "I'm glad you told me. Please get a trusted adult to stay with you now. If you are in immediate danger, call local emergency services. This chat cannot send an alert, call anyone or share your location.";
   }
-
-  // Mental health crisis keywords
-  if (
-    lowerQuery.includes("suicide") ||
-    lowerQuery.includes("kill myself") ||
-    lowerQuery.includes("end my life") ||
-    lowerQuery.includes("want to die") ||
-    lowerQuery.includes("harm myself")
-  ) {
-    return "❤️ I'm really worried about you. Your life is precious! Please talk to someone RIGHT NOW: Call your parents, school counselor, or Childline India 1098 / NIMHANS Mental Health Helpline 080-46110007 / iCall 91529 87821. You're not alone. This feeling will pass. People love you and want to help. Please reach out! 🆘";
-  }
-
-  // Greeting responses
-  if (
-    (lowerQuery.includes("hi") || lowerQuery.includes("hello") || lowerQuery.includes("hey")) &&
-    lowerQuery.length < 15
-  ) {
-    return "Hi David! 👋 I'm Ava, your AI learning companion. I can help you with all your CBSE subjects, study tips, mental health support, and more! What would you like to explore today? 😊";
-  }
-
-  if (lowerQuery.includes("how are you")) {
-    return "I'm doing great, thanks for asking! 💙 I'm always here and ready to help you learn and grow. How are you doing today? Is there anything on your mind or any subject you'd like to explore?";
-  }
-
-  if (lowerQuery.includes("thank") || lowerQuery.includes("thanks")) {
-    return "You're very welcome! 😊 I'm always happy to help. If you have any more questions or need support with anything, just ask! Keep up the great work! 🌟";
-  }
-
-  // Search through all topics with improved matching
-  let bestMatch = { score: 0, answer: "" };
-
-  for (const category of aiKnowledgeBase) {
-    for (const topic of category.topics) {
-      let score = 0;
-
-      // Check question match - give more weight to longer word matches
-      const questionWords = topic.question
-        .toLowerCase()
-        .split(" ")
-        .filter((w) => w.length > 2);
-
-      for (const word of questionWords) {
-        if (lowerQuery.includes(word)) {
-          score += word.length > 4 ? 3 : 2; // Longer words get more weight
-        }
+  if (/^(hi|hey|hello)\b/.test(text) && text.split(/\s+/).length<=2) return "Hi! What are you studying today?";
+  const words=(s:string)=>s.toLowerCase().match(/[a-z0-9]+/g)||[];
+  const tokens=words(text);
+  const sentence=" "+tokens.join(" ")+" ";
+  let best=0, answer="I don't have a reliable answer for that in my offline notes. Try a topic such as photosynthesis, trigonometry or Python loops, or check with a teacher.";
+  const skip=new Set("what how are why can the and explain does tell give you with for have about help this some should from your that when where".split(" "));
+  for(const group of aiKnowledgeBase){
+    for(const topic of group.topics){
+      const relevant=words(topic.question).filter(w=>w.length>2&&!skip.has(w));
+      let score=relevant.filter(w=>tokens.includes(w)).length*3;
+      for(const key of topic.keywords||[]){
+        const phrase=words(key).join(" ");
+        if(phrase&&!skip.has(phrase)&&sentence.includes(" "+phrase+" "))score+=5;
       }
-
-      // Check keywords match (if available) - highest weight
-      if (topic.keywords) {
-        for (const keyword of topic.keywords) {
-          const keywordLower = keyword.toLowerCase();
-          if (lowerQuery.includes(keywordLower)) {
-            score += keywordLower.length > 4 ? 5 : 4;
-          }
-          // Partial match for longer keywords
-          if (keywordLower.length > 5) {
-            const words = lowerQuery.split(" ");
-            for (const word of words) {
-              if (word.length > 3 && keywordLower.includes(word)) {
-                score += 2;
-              }
-            }
-          }
-        }
-      }
-
-      // Exact question match gets highest score
-      if (lowerQuery.includes(topic.question.toLowerCase())) {
-        score += 20;
-      }
-
-      // Boost score for very close matches
-      if (score > 10) {
-        score += 5;
-      }
-
-      // Update best match
-      if (score > bestMatch.score) {
-        bestMatch = { score, answer: topic.answer };
-      }
+      if(tokens.join(" ")===words(topic.question).join(" "))score+=20;
+      if(score>best){answer=topic.answer;best=score}
     }
   }
-
-  // Lower threshold for better matching - if score > 2, return it
-  if (bestMatch.score >= 2) {
-    return bestMatch.answer;
-  }
-
-  // Return a helpful default response
-  return defaultResponses[
-    Math.floor(Math.random() * defaultResponses.length)
-  ];
+  return answer;
 }
 
 export const quickQuestions = [

@@ -1,3 +1,5 @@
+import {accountStore,write} from "../../auth/account";
+import {localDate,minutes,overlaps} from "../data/academic.mjs";
 import { PageLayout } from '../components/PageLayout';
 import { Calendar, Clock, MapPin, Bell, Plus, GripVertical, X } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'motion/react';
@@ -19,6 +21,7 @@ interface ScheduleItem {
   color: string;
   icon: string;
   completed: boolean;
+  completedOn?:string;
 }
 
 type WeekSchedule = {
@@ -26,59 +29,21 @@ type WeekSchedule = {
 };
 
 export function TimetablePage({ onBack }: TimetablePageProps) {
-  const [selectedDay, setSelectedDay] = useState<string>('Mon');
+  const [selectedDay, setSelectedDay] = useState<string>(new Date().toLocaleDateString("en-US",{weekday:"short"}));
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-  const initialSchedule: WeekSchedule = {
-    Mon: [
-      { id: 'mon1', time: '4:00 PM', duration: '1h', activity: 'Study Physics Chapter 5', location: 'Room 101', color: 'from-[#5EB8F5] to-[#7EC8F7]', icon: '🔬', completed: false },
-      { id: 'mon2', time: '5:00 PM', duration: '45m', activity: 'Math Practice (Fractions)', location: 'Room 203', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '➗', completed: false },
-      { id: 'mon3', time: '6:00 PM', duration: '30m', activity: 'Sketch Time', location: 'Art Studio', color: 'from-[#FF6B6B] to-[#FF8E8E]', icon: '🎨', completed: false },
-      { id: 'mon4', time: '8:00 PM', duration: '45m', activity: 'Screen-Free Reading', location: 'Home', color: 'from-[#A8E6CF] to-[#C1EDDB]', icon: '📚', completed: false },
-    ],
-    Tue: [
-      { id: 'tue1', time: '4:00 PM', duration: '1h', activity: 'Learn Python Basics', location: 'Computer Lab', color: 'from-[#B4A7D6] to-[#C9BFE3]', icon: '💻', completed: false },
-      { id: 'tue2', time: '5:00 PM', duration: '45m', activity: 'Science Quiz Prep', location: 'Room 101', color: 'from-[#5EB8F5] to-[#7EC8F7]', icon: '🧪', completed: false },
-      { id: 'tue3', time: '6:30 PM', duration: '1h', activity: 'Sports & Stretching', location: 'Playground', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '⚽', completed: false },
-      { id: 'tue4', time: '8:00 PM', duration: '30m', activity: 'Family Devotional', location: 'Home', color: 'from-[#A8E6CF] to-[#C1EDDB]', icon: '📖', completed: false },
-    ],
-    Wed: [
-      { id: 'wed1', time: '4:00 PM', duration: '1h', activity: 'Social Science Assignment', location: 'Room 203', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '🌍', completed: false },
-      { id: 'wed2', time: '5:00 PM', duration: '45m', activity: 'History Chapter Review', location: 'Room 101', color: 'from-[#5EB8F5] to-[#7EC8F7]', icon: '🏰', completed: false },
-      { id: 'wed3', time: '6:00 PM', duration: '30m', activity: 'Drawing Practice', location: 'Art Studio', color: 'from-[#FF6B6B] to-[#FF8E8E]', icon: '✏️', completed: false },
-      { id: 'wed4', time: '7:30 PM', duration: '1h', activity: 'Watch Science Documentary', location: 'Home', color: 'from-[#B4A7D6] to-[#C9BFE3]', icon: '🎥', completed: false },
-    ],
-    Thu: [
-      { id: 'thu1', time: '4:00 PM', duration: '1h', activity: 'English Grammar Practice', location: 'Room 203', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '📝', completed: false },
-      { id: 'thu2', time: '5:00 PM', duration: '45m', activity: 'Biology Lab Work', location: 'Lab 2', color: 'from-[#A8E6CF] to-[#C1EDDB]', icon: '🔬', completed: false },
-      { id: 'thu3', time: '6:00 PM', duration: '30m', activity: 'Music Class', location: 'Music Room', color: 'from-[#FF6B6B] to-[#FF8E8E]', icon: '🎵', completed: false },
-      { id: 'thu4', time: '8:00 PM', duration: '45m', activity: 'Project Work', location: 'Home', color: 'from-[#5EB8F5] to-[#7EC8F7]', icon: '💼', completed: false },
-    ],
-    Fri: [
-      { id: 'fri1', time: '4:00 PM', duration: '1h', activity: 'Math Test Revision', location: 'Room 203', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '📐', completed: false },
-      { id: 'fri2', time: '5:00 PM', duration: '45m', activity: 'Creative Writing', location: 'Library', color: 'from-[#A8E6CF] to-[#C1EDDB]', icon: '✍️', completed: false },
-      { id: 'fri3', time: '6:00 PM', duration: '1h', activity: 'Game Time & Relaxation', location: 'Home', color: 'from-[#FF6B6B] to-[#FF8E8E]', icon: '🎮', completed: false },
-      { id: 'fri4', time: '8:00 PM', duration: '30m', activity: 'Movie Night', location: 'Home', color: 'from-[#B4A7D6] to-[#C9BFE3]', icon: '🎬', completed: false },
-    ],
-    Sat: [
-      { id: 'sat1', time: '10:00 AM', duration: '1h', activity: 'Swimming Lesson', location: 'Pool', color: 'from-[#5EB8F5] to-[#7EC8F7]', icon: '🏊', completed: false },
-      { id: 'sat2', time: '2:00 PM', duration: '2h', activity: 'Art & Craft Workshop', location: 'Art Studio', color: 'from-[#FF6B6B] to-[#FF8E8E]', icon: '🎨', completed: false },
-      { id: 'sat3', time: '5:00 PM', duration: '1h', activity: 'Family Outing', location: 'Park', color: 'from-[#A8E6CF] to-[#C1EDDB]', icon: '🌳', completed: false },
-      { id: 'sat4', time: '8:00 PM', duration: '1h', activity: 'Game Night', location: 'Home', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '🎲', completed: false },
-    ],
-    Sun: [
-      { id: 'sun1', time: '9:00 AM', duration: '1h', activity: 'Morning Yoga', location: 'Home', color: 'from-[#A8E6CF] to-[#C1EDDB]', icon: '🧘', completed: false },
-      { id: 'sun2', time: '11:00 AM', duration: '1h', activity: 'Weekly Review Session', location: 'Study Room', color: 'from-[#5EB8F5] to-[#7EC8F7]', icon: '📊', completed: false },
-      { id: 'sun3', time: '3:00 PM', duration: '2h', activity: 'Personal Projects', location: 'Home', color: 'from-[#B4A7D6] to-[#C9BFE3]', icon: '🚀', completed: false },
-      { id: 'sun4', time: '7:00 PM', duration: '1h', activity: 'Prepare for Week Ahead', location: 'Home', color: 'from-[#FFD97D] to-[#FFE29E]', icon: '📅', completed: false },
-    ],
-  };
-
-  const [schedule, setSchedule] = useState<WeekSchedule>(initialSchedule);
+  const [schedule,setSchedule]=useState<WeekSchedule>(()=>JSON.parse(accountStore.getItem("schedule")||"{}"));
+  const [problem,setProblem]=useState(false);
+  async function store(items:ScheduleItem[]){
+    const next={...schedule,[selectedDay]:items};
+    setSchedule(next);
+    try{await write("schedule",JSON.stringify(next));setProblem(false)}
+    catch{setProblem(true)}
+  }
   const [showAddTask, setShowAddTask] = useState(false);
   const [newTask, setNewTask] = useState({
     activity: '',
-    time: '12:00 PM',
+    time: '12:00',
     duration: '1h',
     location: 'Home',
     icon: '📚',
@@ -94,52 +59,18 @@ export function TimetablePage({ onBack }: TimetablePageProps) {
     { id: 'red', value: 'from-[#FF6B6B] to-[#FF8E8E]', bg: 'bg-[#FF6B6B]' },
   ];
 
-  const handleAddTask = () => {
-    if (newTask.activity.trim()) {
-      const newScheduleItem: ScheduleItem = {
-        id: Date.now().toString(),
-        ...newTask,
-        completed: false,
-      };
-      
-      setSchedule(prev => ({
-        ...prev,
-        [selectedDay]: [...(prev[selectedDay] || []), newScheduleItem]
-      }));
-      
-      setNewTask({ ...newTask, activity: '' });
-      setShowAddTask(false);
-      toast.success(`📅 Added '${newTask.activity}' to ${selectedDay}`);
-    }
+  const currentSchedule=(schedule[selectedDay]||[]).map(t=>{
+    const date=new Date();date.setDate(date.getDate()+(days.indexOf(selectedDay)-(date.getDay()+6)%7));
+    return {...t,completed:t.completedOn===localDate(date)&&t.completed};
+  });
+  const handleAddTask=()=>{
+    if(!newTask.activity.trim()||!newTask.time||!minutes(newTask.duration))return toast.error("Enter a task, time and duration such as 45m or 1h.");
+    if(overlaps(newTask,currentSchedule))return toast.error("This overlaps another task or runs past midnight.");
+    store([...currentSchedule,{...newTask,id:crypto.randomUUID(),completed:false}].sort((a,b)=>a.time.localeCompare(b.time)));
+    setNewTask({...newTask,activity:""});setShowAddTask(false);
   };
-
-  const handleToggleTask = (taskId: string) => {
-    setSchedule(prev => ({
-      ...prev,
-      [selectedDay]: prev[selectedDay].map(task => {
-        if (task.id === taskId) {
-          const newCompleted = !task.completed;
-          if (newCompleted) {
-            toast.success(`✔ Task Completed: ${task.activity}`);
-          } else {
-            toast.info(`Task unmarked: ${task.activity}`);
-          }
-          return { ...task, completed: newCompleted };
-        }
-        return task;
-      }),
-    }));
-  };
-
-  const handleReorder = (newOrder: ScheduleItem[]) => {
-    setSchedule(prev => ({
-      ...prev,
-      [selectedDay]: newOrder,
-    }));
-    toast.info('📅 Timetable reordered');
-  };
-
-  const currentSchedule = schedule[selectedDay] || [];
+  const handleToggleTask=(id:string)=>store(currentSchedule.map(t=>t.id===id?{...t,completed:!t.completed,completedOn:(()=>{const d=new Date();d.setDate(d.getDate()+days.indexOf(selectedDay)-(d.getDay()+6)%7);return localDate(d)})()}:t));
+  const handleReorder=(items:ScheduleItem[])=>store(items);
   const completedCount = currentSchedule.filter(task => task.completed).length;
   const totalTasks = currentSchedule.length;
   const completionPercentage = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
@@ -200,6 +131,7 @@ export function TimetablePage({ onBack }: TimetablePageProps) {
         </div>
 
         <AnimatePresence>
+          {problem&&<button onClick={()=>store(currentSchedule)}>Save failed · Retry</button>}
           {showAddTask && (
             <motion.div
               initial={{ opacity: 0, height: 0, marginBottom: 0 }}
@@ -229,7 +161,7 @@ export function TimetablePage({ onBack }: TimetablePageProps) {
                   <div>
                     <label className="text-xs text-gray-500 font-medium mb-1 block">Time</label>
                     <Input
-                      value={newTask.time}
+                      type="time" aria-label="Time" value={newTask.time}
                       onChange={(e) => setNewTask({ ...newTask, time: e.target.value })}
                       placeholder="e.g. 5:00 PM"
                     />
@@ -237,7 +169,7 @@ export function TimetablePage({ onBack }: TimetablePageProps) {
                   <div>
                     <label className="text-xs text-gray-500 font-medium mb-1 block">Duration</label>
                     <Input
-                      value={newTask.duration}
+                      aria-label="Duration" value={newTask.duration}
                       onChange={(e) => setNewTask({ ...newTask, duration: e.target.value })}
                       placeholder="e.g. 45m"
                     />
@@ -340,6 +272,7 @@ export function TimetablePage({ onBack }: TimetablePageProps) {
                         <div className="flex-1">
                           <h4 className={`text-gray-800 ${item.completed ? 'line-through text-gray-400' : ''}`}>
                             {item.activity}
+                            <button aria-label={"Remove "+item.activity} className="ml-3 p-2 text-rose-700" onClick={()=>store(currentSchedule.filter(t=>t.id!==item.id))}><X size={16}/></button>
                           </h4>
                           <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
                             <span className="flex items-center gap-1">

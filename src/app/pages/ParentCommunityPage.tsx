@@ -23,7 +23,7 @@ export function ParentCommunityPage({ onBack }: ParentCommunityPageProps) {
     },
     {
       id: 2,
-      author: 'David L.',
+      author: 'Example parent',
       role: 'Grade 9 Parent',
       title: 'Limiting screen time during exam week',
       content: 'What strategies do you all use to enforce screen time limits without causing a massive argument? Kinzo app has been great, but looking for behavioral tips too.',
@@ -70,7 +70,7 @@ export function ParentCommunityPage({ onBack }: ParentCommunityPageProps) {
           </button>
           <div>
             <h1 className="text-lg font-bold text-slate-800">Parent Community</h1>
-            <p className="text-xs font-medium text-slate-500">Moderated discussion forum</p>
+            <p className="text-xs font-medium text-slate-500">Preview · Fictional discussions and local reactions</p>
           </div>
         </div>
       </div>

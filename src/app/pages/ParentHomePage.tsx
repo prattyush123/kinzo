@@ -1,5 +1,5 @@
+import {useStudent} from "../components/useStudent";
 import {familyRooms,schoolNotifications} from "../../auth/family";
-import {api} from "../../auth/account";
 import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { MapPin, BookOpen, Smartphone, Activity, Bell, TrendingUp, TrendingDown, ChevronRight, AlertCircle, Loader2, Calendar, FileText, CheckCircle, Navigation, BarChart3 } from 'lucide-react';
@@ -19,22 +19,14 @@ interface ParentHomePageProps {
 }
 
 export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLocation, onNavigateToReportCard }: ParentHomePageProps) {
-  const {rows,marks,error}=usePublishedMarks();
-  const attendance=monthSummary(rows,localDate().slice(0,7));
-  const [childName, setChildName] = useState(familyRooms()[0]?.name||"Connect a child");
-  const [childGrade, setChildGrade] = useState(familyRooms()[0]?"Linked student":"Open ERP to get started");
-  const [loading, setLoading] = useState(true);
+  const rooms=familyRooms();
+  const [selected,select]=useStudent();
+  const student=rooms.find(r=>r.room===selected)||rooms[0];
+  const childName=student?.name||"Connect a child";
 
-  useEffect(() => {
-    let live=true;
-    const refresh=async()=>{
-      const room=familyRooms()[0];
-      try{if(room){const child=await api("school/child",{room:room.room});if(live){setChildName(child.name||room.name);setChildGrade("Linked student")}}}
-      finally{if(live)setLoading(false)}
-    };
-    const update=()=>{void refresh().catch(()=>{})};update();
-    window.addEventListener("kinzo-roster",update);return()=>{live=false;window.removeEventListener("kinzo-roster",update)};
-  }, []);
+  const {rows,marks,error,loading}=usePublishedMarks(student?.room);
+  const childGrade=student?(rows.find(r=>r.category==="Enrolment")?.details||"Linked student"):"Open ERP to get started";
+  const attendance=monthSummary(rows,localDate().slice(0,7));
 
   const [unreadCount,setUnreadCount]=useState(0);
   useEffect(()=>{let live=true;const refresh=async()=>{try{const items=await schoolNotifications();if(live)setUnreadCount(items.filter(n=>n.id>Number(accountStore.getItem("notifications-read-to")||0)).length)}catch{}};
@@ -70,8 +62,12 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
         </div>
 
         <div className="p-6 space-y-6">
-          {/* Child Overview Card */}
-          <motion.div 
+          {rooms.length>1&&<label className="block font-semibold text-slate-700">Student
+            <select className="mt-2 block w-full rounded-2xl bg-white p-3 shadow-sm" value={selected} onChange={e=>select(e.target.value)}>
+              {rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}
+            </select>
+          </label>}
+          <motion.div
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
             className="bg-white/80 backdrop-blur-lg rounded-3xl p-5 shadow-lg border border-white/40 flex flex-col gap-4 relative overflow-hidden"
           >
@@ -91,7 +87,8 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
                 <p className="text-sm text-gray-500">{childGrade}</p>
               </div>
             </div>
-            
+
+            {loading&&<p role="status">Loading school records...</p>}
             {error&&<p role="alert">{error}</p>}
             <div className="grid grid-cols-2 gap-3">
               <button className="rounded-2xl bg-sky-50 p-3 text-left" onClick={()=>onTabChange("parent-erp")}>
@@ -112,22 +109,22 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
             <h3 className="text-sm font-bold text-gray-800 mb-3 ml-1">Quick Insights</h3>
             <div className="grid grid-cols-2 gap-4">
-              <div 
+              <button type="button"
                 onClick={onNavigateToLocation}
-                className="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col gap-2 cursor-pointer hover:bg-white/90 transition-all"
+                className="w-full text-left bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col gap-2 cursor-pointer hover:bg-white/90 transition-all"
               >
                 <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
                   <MapPin className="w-4 h-4 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 font-medium">Live Location</p>
-                  <p className="text-lg font-bold text-gray-800">Sample location</p>
+                  <p className="text-xs text-gray-500 font-medium">Location</p>
+                  <p className="text-lg font-bold text-gray-800">Last shared</p>
                 </div>
-              </div>
+              </button>
 
-              <div 
+              <button type="button"
                 onClick={onNavigateToReportCard}
-                className="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col gap-2 cursor-pointer hover:bg-white/90 transition-all"
+                className="w-full text-left bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col gap-2 cursor-pointer hover:bg-white/90 transition-all"
               >
                 <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center">
                   <FileText className="w-4 h-4 text-emerald-600" />
@@ -136,7 +133,7 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
                   <p className="text-xs text-gray-500 font-medium">Report Card</p>
                   <p className="text-lg font-bold text-gray-800">View results</p>
                 </div>
-              </div>
+              </button>
             </div>
           </motion.div>
 
@@ -167,53 +164,53 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
 
           {/* Legacy Tools / Other Links */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-            <h3 className="text-sm font-bold text-gray-800 mb-3 ml-1">AI Tools & Community</h3>
+            <h3 className="text-sm font-bold text-gray-800 mb-3 ml-1">Community & progress</h3>
             <div className="grid grid-cols-2 gap-3 mb-4">
-              <div onClick={() => onTabChange('parent-community')} className="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-white transition text-center">
+              <button type="button" onClick={() => onTabChange('parent-community')} className="w-full text-left bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-white transition text-center">
                 <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mb-1">
                   <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" /></svg>
                 </div>
                 <h4 className="text-sm font-bold text-gray-800">Parent Community</h4>
-              </div>
-              <div onClick={() => onTabChange('growth-timeline')} className="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-white transition text-center">
+              </button>
+              <button type="button" onClick={() => onTabChange('growth-timeline')} className="w-full text-left bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-white transition text-center">
                 <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center mb-1">
                   <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
                 </div>
                 <h4 className="text-sm font-bold text-gray-800">Growth Timeline</h4>
-              </div>
+              </button>
             </div>
 
             <h3 className="text-sm font-bold text-gray-800 mb-3 ml-1">Digital Wellbeing Tools</h3>
             <div className="space-y-3">
-              <div onClick={() => onTabChange('parent-screentime')} className="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex items-center justify-between cursor-pointer hover:bg-white transition">
+              <button type="button" onClick={() => onTabChange('parent-screentime')} className="w-full text-left bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex items-center justify-between cursor-pointer hover:bg-white transition">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
                     <Smartphone className="w-5 h-5 text-purple-600" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-gray-800">Screen Time Controls</h4>
-                    <p className="text-xs text-gray-500">Manage device usage limits</p>
+                    <h4 className="text-sm font-bold text-gray-800">Focus time</h4>
+                    <p className="text-xs text-gray-500">View the shared study timer</p>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-gray-400" />
-              </div>
-              <div onClick={() => onTabChange('parent-health')} className="bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex items-center justify-between cursor-pointer hover:bg-white transition">
+              </button>
+              <button type="button" onClick={() => onTabChange('parent-health')} className="w-full text-left bg-white/70 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-sm flex items-center justify-between cursor-pointer hover:bg-white transition">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">
                     <Activity className="w-5 h-5 text-rose-600" />
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-gray-800">Health & Activity</h4>
-                    <p className="text-xs text-gray-500">View sleep and fitness tracking</p>
+                    <p className="text-xs text-gray-500">View manual readings</p>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-gray-400" />
-              </div>
+              </button>
             </div>
           </motion.div>
         </div>
       </div>
-      
+
       <ParentBottomNavbar
         activeTab="parent-home"
         onTabChange={onTabChange}

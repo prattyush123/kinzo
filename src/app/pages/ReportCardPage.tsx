@@ -1,3 +1,4 @@
+import {useStudent} from "../components/useStudent";
 import {useState} from "react";
 import {ArrowLeft,Printer} from "lucide-react";
 import {familyRooms} from "../../auth/family";
@@ -6,7 +7,7 @@ import {usePublishedMarks} from "../components/usePublishedMarks";
 
 export function ReportCardPage({onBack,userName}:{onBack:()=>void,userName?:string|null}){
   const rooms=familyRooms();
-  const [selected,setSelected]=useState(rooms[0]?.room);
+  const [selected,setSelected]=useStudent();
   const student=rooms.find(r=>r.room===selected);
   return <main className="min-h-screen bg-slate-50 p-4 pb-28 text-slate-800 print:bg-white">
     <div className="mx-auto max-w-2xl space-y-5">

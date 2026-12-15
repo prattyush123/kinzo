@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 interface ReflectionFeedbackProps {
   onClose: () => void;
-  onSubmit: (mood: string, note: string) => void;
+  onSubmit: (mood: string, note: string) => Promise<boolean>;
 }
 
 export function ReflectionFeedback({ onClose, onSubmit }: ReflectionFeedbackProps) {
@@ -19,10 +19,10 @@ export function ReflectionFeedback({ onClose, onSubmit }: ReflectionFeedbackProp
     { id: 'tough', emoji: '😔', label: 'Tough', color: 'from-[#FF6B6B] to-[#FF8E8E]' },
   ];
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!selectedMood) return;
     
-    onSubmit(selectedMood, note);
+    if(!await onSubmit(selectedMood, note))return;
     setSubmitted(true);
     
     setTimeout(() => {
@@ -55,7 +55,7 @@ export function ReflectionFeedback({ onClose, onSubmit }: ReflectionFeedbackProp
                 </div>
                 <div>
                   <h3 className="text-gray-800">Learning Reflection</h3>
-                  <p className="text-xs text-gray-500 mt-1">How did you feel while learning today?</p>
+                  <p className="text-xs text-gray-500 mt-1">How did learning feel today? Your linked parent can read this reflection.</p>
                 </div>
               </div>
               <button

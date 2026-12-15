@@ -8,6 +8,25 @@ Kinzo is a local student, parent and school-admin prototype for Eureka! Junior. 
 
 Open http://127.0.0.1:4177. Sign up as a child or parent. Admin signup requires the local installation's private-data/admin-invite.txt. Keep that folder private. Passwords unlock encrypted records and cannot be recovered.
 
-In Student Database, open School records and family invitations, create a student record, and share each role-specific invitation privately. The child and parent redeem their own invitations in School records. Linked accounts see new admin entries automatically. Use Link exhibition sample data on the selected student to copy example school, course and dashboard data into that student's encrypted shared records. Repeating the import leaves existing entries intact. Examples are snapshots of prototype data.
+## Demonstrate a school update
 
-Run npm run test:security to check account isolation and encryption. The local Node/SQLite server serves the built frontend and authenticated API. The repository includes the React/TypeScript frontend, school-record sharing, database schema references and third-party acknowledgements. Location, health readings and several third-party features use demonstration data.
+1. Sign in as a student, then copy the connection code from Home. Keep it private.
+2. In a second tab, open the parent dashboard and choose **ERP → Connect a child**. Enter the student's code.
+3. In another tab, sign in as an authorised school administrator. Choose **Student Database → Connect Student** and enter the same code. Include the class and roll number if available.
+4. In **Marks & Results**, choose an assessment, date, subject and maximum. Enter a score and submit it. The open student and parent dashboards check for updates automatically.
+5. To correct a result, use the same student, assessment, subject and date. The new value replaces the old one in current reports. The latest result follows the assessment date. A late arrival counts as attended. Holidays do not count towards the attendance percentage.
+
+Use a separate demonstration account for the optional **Add practice roster** action on Dashboard Overview. Practice records are labelled and excluded from ordinary all-student notices. Never use real pupils' data in a public demonstration.
+
+## Local checks
+
+    node --test --test-isolation=none tests/academic.test.mjs tests/learning.test.mjs
+    node tests/account-security.mjs
+
+The tests require Node 24. The API suite creates a temporary SQLite database and listens on localhost port 4198.
+
+## Prototype limits
+
+The local server binds to 127.0.0.1. A student record currently supports one school administrator and one parent. Disconnecting blocks the removed account's future access through the API. It cannot recall data already downloaded. There is no lost-password recovery or automatic key rotation. A valid private student code can establish an unoccupied link. Kinzo does not independently verify guardianship.
+
+The timer only tracks a session started in Kinzo. Health readings are entered manually. Location sharing requires permission and sends one reading. SOS requires an open parent dashboard. The offline tutor cannot deliver alerts. Community posts are examples. Course checks are practice, and lesson progress is self-reported.

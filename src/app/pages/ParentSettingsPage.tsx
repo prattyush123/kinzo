@@ -1,5 +1,6 @@
+import {useStudent} from "../components/useStudent";
 import {familyRooms,joinFamily} from "../../auth/family";
-import {api} from "../../auth/account";
+import {api,currentProfile,write} from "../../auth/account";
 import { accountStore } from "../../auth/account";
 import { ArrowLeft, User, Mail, Phone, MapPin, Heart, AlertCircle, Save, Edit2, UserPlus, Shield, Bell, LogOut, Loader2, Link as LinkIcon } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -21,40 +22,29 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
   const [editingParent, setEditingParent] = useState(false);
   const [editingChild, setEditingChild] = useState(false);
 
-  const [parentData, setParentData] = useState(()=>JSON.parse(accountStore.getItem("parent-settings")||"null")||parentProfile);
-  const [childData, setChildData] = useState(()=>JSON.parse(accountStore.getItem("child-settings")||"null")||childProfile);
+  const me=currentProfile()!;
+  const [parentData,setParentData]=useState(()=>JSON.parse(accountStore.getItem("parent-settings")||"null")||{name:me.name,email:me.handle||"",phone:"",relationship:"",occupation:""});
+  const [selected,select]=useStudent();
+  const child=familyRooms().find(r=>r.room===selected);
+  const notes=(id:string)=>JSON.parse(accountStore.getItem("child-settings/"+id)||"null")||{age:"",grade:"",school:"",bloodGroup:"",allergies:"",medicalConditions:""};
+  const [childData,setChildData]=useState(()=>notes(selected));
+  function choose(id:string){select(id);setChildData(notes(id));setEditingChild(false)}
   const [isLinking, setIsLinking] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
 
-  useEffect(()=>{
-    const room=familyRooms()[0];
-    if(room)api("school/child",{room:room.room}).then(x=>setChildData(p=>({...p,name:x.name||room.name}))).catch(()=>{});
-  },[]);
   const handleLinkChild=async()=>{
     setIsLinking(true);
-    try{const name=await joinFamily(inviteCode);setChildData(p=>({...p,name}));setInviteCode("");toast.success("Child linked")}
+    try{await joinFamily(inviteCode.trim());choose(familyRooms().at(-1)!.room);setInviteCode("");toast.success("Child linked")}
     catch(e){toast.error(e instanceof Error?e.message:"Unable to link child")}
     finally{setIsLinking(false)}
   };
-  const handleSaveParentProfile = () => {
-    accountStore.setItem("parent-settings",JSON.stringify(parentData));
-    setEditingParent(false);
-    toast.success('✅ Parent Profile Updated!');
-  };
-
-  const handleSaveChildProfile = () => {
-    accountStore.setItem("child-settings",JSON.stringify(childData));
-    setEditingChild(false);
-    toast.success('✅ Child Profile Updated! Saved in your account.');
-  };
-
-  const handleLogoutConfirm = () => {
-    toast.success('👋 Logged out successfully');
-    setTimeout(() => {
-      onLogout();
-    }, 1000);
-  };
-
+  async function save(key:string,data:any,close:()=>void){
+    try{await write(key,JSON.stringify(data));close();toast.success("Saved in this parent account")}
+    catch{toast.error("Save failed. Tap Save to retry.")}
+  }
+  const handleSaveParentProfile=()=>save("parent-settings",parentData,()=>setEditingParent(false));
+  const handleSaveChildProfile=()=>save("child-settings/"+selected,childData,()=>setEditingChild(false));
+  const handleLogoutConfirm=onLogout;
   return (
     <>
       <Toaster position="top-center" richColors />
@@ -105,14 +95,9 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
 
               <div className="flex items-center gap-4 mb-4">
                 <Avatar className="h-20 w-20 border-4 border-[#5EB8F5]/20">
-                  <AvatarImage src={parentData.avatar} />
-                  <AvatarFallback>SJ</AvatarFallback>
+                  <AvatarFallback>{me.name[0]}</AvatarFallback>
                 </Avatar>
-                {editingParent && (
-                  <button className="text-xs text-[#5EB8F5]">Change Photo</button>
-                )}
               </div>
-
               <div className="space-y-3">
                 <div>
                   <label className="text-xs text-gray-500 mb-1 block">Full Name</label>
@@ -208,12 +193,13 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
               </div>
             </div>
 
-            {/* Child Profile */}
+            {child&&<>
+              <select className="w-full rounded-xl border p-3" aria-label="Choose child" value={selected} onChange={e=>choose(e.target.value)}>{familyRooms().map(r=><option key={r.room} value={r.room}>{r.name}</option>)}</select>
             <div className="bg-white rounded-[20px] p-5 shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-gray-800 flex items-center gap-2">
                   <User className="w-5 h-5 text-[#A8E6CF]" />
-                  Child Profile - {childData.name}
+                  Private notes · {child.name}
                 </h3>
                 {!editingChild ? (
                   <button
@@ -234,37 +220,7 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
                 )}
               </div>
 
-              <div className="flex items-center gap-4 mb-4">
-                <Avatar className="h-20 w-20 border-4 border-[#A8E6CF]/20">
-                  <AvatarImage src={childData.avatar} />
-                  <AvatarFallback>DJ</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className={`w-2 h-2 rounded-full ${
-                      davidProfile.status === 'active' ? 'bg-[#A8E6CF]' : 'bg-gray-400'
-                    } animate-pulse`} />
-                    <span className="text-xs text-gray-500">Currently Active</span>
-                  </div>
-                  <p className="text-xs text-gray-500">📍 {davidProfile.location}</p>
-                  <p className="text-xs text-gray-500 mt-1">🔥 {learningData.focusPoints} Focus Points</p>
-                </div>
-              </div>
-
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-gray-500 mb-1 block">Name</label>
-                  {editingChild ? (
-                    <Input
-                      value={childData.name}
-                      onChange={(e) => setChildData({ ...childData, name: e.target.value })}
-                      className="w-full"
-                    />
-                  ) : (
-                    <p className="text-sm text-gray-800">{childData.name}</p>
-                  )}
-                </div>
-
                 <div>
                   <label className="text-xs text-gray-500 mb-1 block">Age</label>
                   {editingChild ? (
@@ -275,7 +231,7 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
                       className="w-full"
                     />
                   ) : (
-                    <p className="text-sm text-gray-800">{childData.age} years</p>
+                    <p className="text-sm text-gray-800">{childData.age?childData.age+" years":"Not provided"}</p>
                   )}
                 </div>
 
@@ -346,99 +302,7 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
               </div>
             </div>
 
-            {/* Emergency Contacts */}
-            <div className="bg-white rounded-[20px] p-5 shadow-lg">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-gray-800 flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-[#FF6B6B]" />
-                  Emergency Contacts
-                </h3>
-                <button className="text-xs text-[#5EB8F5] flex items-center gap-1">
-                  <UserPlus className="w-3 h-3" />
-                  Add
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {childData.emergencyContacts.map((contact, index) => (
-                  <div key={index} className="p-3 bg-gray-50 rounded-xl">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm text-gray-800">{contact.name}</p>
-                      {contact.primary && (
-                        <span className="text-xs bg-[#FF6B6B] text-white px-2 py-0.5 rounded-full">
-                          Primary
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-600">{contact.phone}</p>
-                    <p className="text-xs text-gray-500">{contact.relation}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Activity Summary */}
-            <div className="bg-gradient-to-br from-[#5EB8F5]/10 to-[#A8E6CF]/10 rounded-[20px] p-5">
-              <h4 className="text-gray-800 mb-3">David's Current Activity</h4>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-white p-3 rounded-xl">
-                  <MapPin className="w-5 h-5 text-[#FF6B6B] mb-2" />
-                  <p className="text-xs text-gray-500">Last Location</p>
-                  <p className="text-sm text-gray-800 mt-1">Salalah, Oman</p>
-                  <p className="text-xs text-gray-500">{davidProfile.lastUpdated}</p>
-                </div>
-                <div className="bg-white p-3 rounded-xl">
-                  <Shield className="w-5 h-5 text-[#A8E6CF] mb-2" />
-                  <p className="text-xs text-gray-500">Online Status</p>
-                  <p className="text-sm text-gray-800 mt-1 capitalize">{davidProfile.status}</p>
-                  <p className="text-xs text-gray-500">Safe Zone</p>
-                </div>
-              </div>
-            </div>
-
-            {/* App Settings */}
-            <div className="bg-white rounded-[20px] p-5 shadow-lg">
-              <h3 className="text-gray-800 mb-4 flex items-center gap-2">
-                <Shield className="w-5 h-5 text-[#5EB8F5]" />
-                App Settings
-              </h3>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-                  <div className="flex items-center gap-3">
-                    <Bell className="w-5 h-5 text-gray-600" />
-                    <div>
-                      <p className="text-sm text-gray-800">Notifications</p>
-                      <p className="text-xs text-gray-500">Alerts & reminders</p>
-                    </div>
-                  </div>
-                  <button className="text-xs text-[#5EB8F5]">Configure</button>
-                </div>
-
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-                  <div className="flex items-center gap-3">
-                    <Shield className="w-5 h-5 text-gray-600" />
-                    <div>
-                      <p className="text-sm text-gray-800">Privacy & Security</p>
-                      <p className="text-xs text-gray-500">Manage data & permissions</p>
-                    </div>
-                  </div>
-                  <button className="text-xs text-[#5EB8F5]">Manage</button>
-                </div>
-
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-                  <div className="flex items-center gap-3">
-                    <User className="w-5 h-5 text-gray-600" />
-                    <div>
-                      <p className="text-sm text-gray-800">Multi-Guardian Access</p>
-                      <p className="text-xs text-gray-500">Add secondary parent</p>
-                    </div>
-                  </div>
-                  <button className="text-xs text-[#5EB8F5]">Add</button>
-                </div>
-              </div>
-            </div>
-
+            </>}
             {/* Logout */}
             <button
               onClick={handleLogoutConfirm}

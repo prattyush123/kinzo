@@ -1,7 +1,9 @@
-import {parseMarks} from "../data/academic.mjs";
+import {SchoolChat} from "./TeacherChatPage";
+import {readSchoolUpdates} from "../../auth/family";
+import {parseMarks,localDate,currentRecords,publishedMarks} from "../data/academic.mjs";
 import {SchoolRecords,linkedStudents,publishBatch,publishSchoolRecord} from "../components/SchoolRecords";
 import {currentProfile} from "../../auth/account";
-import { accountStore } from "../../auth/account";
+import { accountStore,write } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { Users, Calendar, FileText, Megaphone, ShieldAlert, BarChart3, Upload, MessageSquare, Menu, X, LogOut, Bell, Search, GraduationCap, Server, Plus, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -18,7 +20,7 @@ interface AdminDashboardProps {
   onNavigateToPlugins?: () => void;
 }
 
-type AdminTab = 'overview' | 'students' | 'attendance' | 'results' | 'assignments' | 'communications' | 'insights';
+type AdminTab = 'overview' | 'messages' | 'students' | 'attendance' | 'results' | 'assignments' | 'communications' | 'insights';
 
 export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalytics, onNavigateToPlugins }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -45,6 +47,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
     { id: 'attendance', label: 'Attendance Entry', icon: Calendar },
     { id: 'results', label: 'Marks & Results', icon: FileText },
     { id: 'assignments', label: 'Assignments Hub', icon: FileText },
+    { id: 'messages', label: 'School messages', icon: MessageSquare },
     { id: 'communications', label: 'Announcements', icon: Megaphone },
   ];
 
@@ -157,7 +160,8 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            {activeTab === 'overview' && <AdminOverview onAction={setActiveModal} />}
+            {activeTab==="messages"&&<SchoolChat/>}
+            {activeTab === 'overview' && <><button className="mb-4 rounded-xl bg-teal-800 px-4 py-3 font-bold text-white" onClick={()=>setActiveModal("smart-plan")}>Create revision plans</button><AdminOverview onAction={setActiveModal} /></>}
             {activeTab === 'students' && <AdminStudentConnector adminId={adminId} schoolId={schoolId} />}
             {activeTab === 'attendance' && <AdminAttendanceManager adminId={adminId} schoolId={schoolId} />}
             {activeTab === 'results' && <AdminResults students={students} isModal={false} />}
@@ -265,31 +269,29 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<any>(null);
 
-  const handleGenerate = () => {
-    if(selectedIds.size === 0) { toast.error('Select at least one student'); return; }
+  const handleGenerate = async () => {
+    if(!selectedIds.size)return toast.error("Choose a student.");
     setIsGenerating(true);
-    setTimeout(() => {
-      setGeneratedPlan({
-        title: "AI Optimized 2-Week Sprint",
-        focus: "Physics & Mathematics Gap Remediation",
-        schedule: [
-          { day: "Mon", task: "Physics: Kinematics Recap & Quiz" },
-          { day: "Tue", task: "Math: Algebra Problem Set" },
-          { day: "Wed", task: "Physics: Dynamics Video + Notes" },
-        ]
-      });
-      setIsGenerating(false);
-      toast.success('AI Plan generated beautifully!');
-    }, 2500);
+    try{
+      const plans=await Promise.all(linkedStudents().filter(r=>selectedIds.has(r.room)).map(async r=>{
+        const records=currentRecords(await readSchoolUpdates(r,0));
+        const results=publishedMarks(records);
+        const latest=[...new Map(results.reverse().map(m=>[m.subject,m])).values()].sort((a,b)=>a.score/a.max-b.score/b.max);
+        const weak=latest[0],subject=weak?.subject||records.find(x=>x.category==="Subject details")?.title||"a subject you choose";
+        const focus=weak?subject+" · "+weak.score+" / "+weak.max:"No marks yet · self-assessment";
+        const steps=["Review "+subject+" for 15 minutes. Write down two questions.","Try five "+subject+" questions without notes. Check each answer.","Redo missed questions and explain one solution to someone at home."];
+        return {id:r.room,name:r.name,focus,details:steps.map((step,i)=>"Day "+(i+1)+" · "+step).join("\n")};
+      }));
+      setGeneratedPlan({title:"Three-day revision plan",focus:"Lowest recent percentage per student",plans});
+    }catch{toast.error("Could not read results. Retry to generate the plans.")}
+    finally{setIsGenerating(false)}
   };
 
   const handleDispatch = async () => {
     setIsGenerating(true);
     try {
-      for (const id of Array.from(selectedIds)) {
-        await publishSchoolRecord(id,"Study plan",generatedPlan.title,generatedPlan.schedule.map(item=>item.day+": "+item.task).join("\n"));
-      }
-      toast.success('Smart Plans successfully dispatched to Student AI portals!');
+      await publishBatch(generatedPlan.plans.map(p=>({id:p.id,category:"Study plan",title:generatedPlan.title,details:p.details})));
+      toast.success("Study plans published");
       onClose();
     } catch(e) { toast.error('Dispatch failed'); }
     finally { setIsGenerating(false); }
@@ -297,7 +299,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
 
   return (
     <div className="p-6 min-h-[400px]">
-      <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><Search className="text-indigo-500"/> Generate AI Smart Study Plan</h3>
+      <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><Search className="text-indigo-500"/> Create a study plan</h3>
       
       {!generatedPlan && !isGenerating && (
         <>
@@ -323,8 +325,8 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
       {isGenerating && !generatedPlan && (
         <div className="flex flex-col items-center justify-center py-12">
           <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mb-4" />
-          <h4 className="font-bold text-slate-800 text-lg">AI is analyzing ERP data...</h4>
-          <p className="text-sm text-slate-500">Cross-referencing attendance, past marks, and behavior reports.</p>
+          <h4 className="font-bold text-slate-800 text-lg">Reading published results…</h4>
+          <p className="text-sm text-slate-500">Checking the most recent result in each subject.</p>
         </div>
       )}
 
@@ -335,12 +337,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
             <p className="text-indigo-100 font-medium flex items-center gap-2 mb-6"><BarChart3 className="w-4 h-4"/> Target: {generatedPlan.focus}</p>
             
             <div className="space-y-3">
-              {generatedPlan.schedule.map((item: any, idx: number) => (
-                <div key={idx} className="bg-white/20 backdrop-blur-md rounded-xl p-3 flex items-center gap-4">
-                  <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center font-bold">{item.day}</div>
-                  <div className="font-semibold">{item.task}</div>
-                </div>
-              ))}
+              {generatedPlan.plans.map(p=><div key={p.id} className="rounded-2xl bg-white/15 p-4"><strong>{p.name} · {p.focus}</strong><p className="mt-2 whitespace-pre-line">{p.details}</p></div>)}
             </div>
           </div>
           
@@ -359,6 +356,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
 // Sub-components for each tab
 function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
   const roster=linkedStudents();
+  const [seeding,seed]=useState(false);
   const demo=roster.filter(r=>r.demoId).length;
   const tasks=JSON.parse(accountStore.getItem("kinzo_assignments")||"[]");
   const samples=tasks.filter((t:any)=>t.id.startsWith("exhibition-task-")).length;
@@ -374,6 +372,16 @@ function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
 
   return (
     <div className="space-y-6">
+      {!accountStore.getItem("demo-roster-ready")&&<details className="rounded-2xl bg-sky-50 p-4">
+        <summary className="cursor-pointer font-bold text-sky-900">Exhibition practice data</summary>
+        <p className="my-3">Add 24 fictional students and 18 sample assignments to this account. Demo records are labeled and excluded from school broadcasts.</p>
+        <button className="rounded-xl bg-teal-800 px-4 py-3 font-bold text-white" disabled={seeding} onClick={async()=>{
+          seed(true);
+          try{const {seedDemoRoster}=await import("../data/seedDemoRoster");await seedDemoRoster();await write("demo-roster-ready","1");toast.success("Practice roster added")}
+          catch{toast.error("Import interrupted. Retry to resume.")}
+          finally{seed(false)}
+        }}>{seeding?"Adding practice data…":"Add practice roster"}</button>
+      </details>}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
           {label:"Student records",value:roster.length-demo,trend:"Excludes demo roster",color:"text-blue-700"},
@@ -456,16 +464,20 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
   const [marks, setMarks] = useState<Record<string, string>>({});
   
   const [saving,setSaving]=useState(false);
+  const [maximum,setMaximum]=useState("100");
+  const [date,setDate]=useState(localDate());
+  const [preview,setPreview]=useState<{id:string,subject:string,score:number,maxScore:number}[]>([]);
   const handleManualSave = async () => {
     const entered=Object.entries(marks).filter(([,value])=>value.trim());
     if(!entered.length)return toast.error("Enter at least one score.");
-    if(entered.some(([,v])=>!Number.isFinite(Number(v))||+v<0||+v>100))
-      return toast.error("Scores must be between 0 and 100.");
+    if(!date||date>localDate()||!Number.isFinite(+maximum)||+maximum<=0)return toast.error("Choose a valid date and positive maximum.");
+    if(entered.some(([,v])=>!Number.isFinite(Number(v))||+v<0||+v>+maximum))
+      return toast.error("Scores must be between 0 and the maximum.");
     setSaving(true);
     try {
       await publishBatch(entered.map(([id,v])=>({id,category:"Marks",title:subject,
-        details:Number(v)+" / 100 · "+examType,
-        extra:{score:Number(v),maxScore:100,assessmentType:examType}})));
+        details:Number(v)+" / "+maximum+" · "+examType,
+        extra:{date,score:Number(v),maxScore:+maximum,assessmentType:examType}})));
       setMarks({});
       toast.success("Published "+entered.length+" results");
     } catch {toast.error("Could not publish. Your scores are still here.")}
@@ -487,9 +499,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
       try {
         if(file.size>500000)throw Error("Choose a CSV below 500 KB.");
         const rows=parseMarks(await file.text(),new Set(students.map(s=>s.id)));
-        await publishBatch(rows.map(({id,subject,score,maxScore})=>({id,category:"Marks",title:subject,
-          details:score+" / "+maxScore+" · "+examType,extra:{score,maxScore,assessmentType:examType}})));
-        toast.success("Published "+rows.length+" results");
+        setPreview(rows);
       } catch(e){toast.error(e instanceof Error?e.message:"Import failed")} finally{setIsUploading(false)}
     };
     input.click();
@@ -514,7 +524,21 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         </div>
       </div>
 
-      {entryMode === 'upload' ? (
+      {entryMode==="upload"&&preview.length ? <div>
+        <h4 className="font-bold">Review {preview.length} results · {examType}</h4>
+        <p className="my-2 text-sm">These results will be dated today. Matching tests for today will be corrected.</p>
+        <div className="max-h-72 overflow-auto">{preview.map(r=><p key={r.id+r.subject} className="border-b py-3">{students.find(s=>s.id===r.id)?.name} · {r.subject} · {r.score} / {r.maxScore}</p>)}</div>
+        <button disabled={isUploading} className="mr-4 p-3" onClick={()=>setPreview([])}>Discard</button>
+        <button disabled={isUploading} className="rounded-xl bg-teal-800 p-3 text-white" onClick={async()=>{
+          setIsUploading(true);
+          try{
+            await publishBatch(preview.map(({id,subject,score,maxScore})=>({id,category:"Marks",title:subject,
+              details:score+" / "+maxScore+" · "+examType,extra:{score,maxScore,assessmentType:examType}})));
+            toast.success("Published "+preview.length+" results");setPreview([]);
+          }catch{toast.error("Could not confirm publication. Check results before retrying.")}
+          finally{setIsUploading(false)}
+        }}>{isUploading?"Publishing…":"Publish results"}</button>
+      </div>:entryMode === 'upload' ? (
         <div 
           role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();handleUpload()}}} onClick={handleUpload}
           className={`border-2 border-dashed ${isUploading ? 'border-indigo-400 bg-indigo-50/50' : 'border-slate-200 bg-slate-50'} rounded-2xl p-12 flex flex-col items-center justify-center text-center hover:bg-slate-100 transition-colors cursor-pointer group`}
@@ -525,7 +549,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
                 <Upload className="w-8 h-8 opacity-50" />
               </motion.div>
               <h4 className="font-bold text-indigo-800">Processing File...</h4>
-              <p className="text-sm text-indigo-600 mt-1">Extracting and saving results to ERP system</p>
+              <p className="text-sm text-indigo-600 mt-1">Checking rows before review</p>
             </>
           ) : (
             <>
@@ -542,6 +566,8 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         </div>
       ) : (
         <div className="space-y-6">
+
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <label className="text-sm font-bold text-slate-700 block mb-1.5">Exam Category</label>
@@ -572,31 +598,28 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
               </select>
             </div>
             <div>
-              <label className="text-sm font-bold text-slate-700 block mb-1.5">Class</label>
-              <select className="w-full border border-slate-200 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
-                <option>Grade 10-A</option>
-                <option>Grade 10-B</option>
-              </select>
+              <label className="text-sm font-bold text-slate-700 block mb-1.5">Assessment date</label>
+              <input aria-label="Assessment date" type="date" className="w-full rounded-xl border p-3" max={localDate()} value={date} disabled={saving} onChange={e=>setDate(e.target.value)}/>
             </div>
             <div>
               <label className="text-sm font-bold text-slate-700 block mb-1.5">Max Score</label>
-              <input type="number" value="100" readOnly className="w-full border border-slate-200 bg-slate-50 rounded-xl p-3 text-sm font-medium text-slate-500 outline-none" />
+              <input type="number" aria-label="Maximum score" min="1" value={maximum} onChange={e=>setMaximum(e.target.value)} disabled={saving} className="w-full border border-slate-200 bg-slate-50 rounded-xl p-3 text-sm font-medium text-slate-500 outline-none" />
             </div>
           </div>
 
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
+          <div className="border border-slate-200 rounded-xl overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold text-xs">
                 <tr>
                   <th className="px-6 py-4">Student Name</th>
                   <th className="px-6 py-4">ID</th>
-                  <th className="px-6 py-4">Marks Obtained (out of 100)</th>
+                  <th className="px-6 py-4">Marks Obtained (out of {maximum})</th>
                   <th className="px-6 py-4">Grade Preview</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
                 {students.map((s, i) => {
-                  const val = parseFloat(marks[s.id] || '0');
+                  const val = 100*Number(marks[s.id]||0)/Number(maximum);
                   let grade = '-';
                   if (marks[s.id]) {
                     if (val >= 90) grade = 'A+';
@@ -614,7 +637,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
                       <td className="px-6 py-4">
                         <input 
                           type="number" 
-                          min="0" max="100" step="any" disabled={saving} aria-label={s.name+" score"}
+                          min="0" max={maximum} step="any" disabled={saving} aria-label={s.name+" score"}
                           value={marks[s.id] || ''}
                           onChange={e => setMarks(prev => ({ ...prev, [s.id]: e.target.value }))}
                           placeholder="e.g. 85"
@@ -635,7 +658,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             </table>
           </div>
           
-          <p className="text-sm text-slate-600">A new score for the same subject and test today replaces the displayed score. Clear scores to change tests.</p><div className="flex justify-end pt-4">
+          <p className="text-sm text-slate-600">A new score for the same subject, test and date replaces the displayed score. Clear scores to change tests.</p><div className="flex justify-end pt-4">
             <button 
               disabled={saving} onClick={handleManualSave}
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3 rounded-xl shadow-md transition-colors"
@@ -724,9 +747,9 @@ function AdminInsights({ onAction }: { onAction: (action: any) => void }) {
             <Search className="w-8 h-8 text-indigo-600" />
           </div>
           <h4 className="font-bold text-slate-800 text-lg mb-2">Generate Smart Study Plan</h4>
-          <p className="text-sm text-slate-500 mb-6 px-4">Use Kinzo AI to automatically generate personalized revision schedules for all at-risk students based on ERP data.</p>
+          <p className="text-sm text-slate-500 mb-6 px-4">Create a revision plan based on published assessment results.</p>
           <button onClick={() => onAction('smart-plan')} className="bg-indigo-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-indigo-700 transition mx-auto shadow-md">
-            Dispatch AI Study Plans
+            Dispatch Study Plans
           </button>
         </div>
       </div>

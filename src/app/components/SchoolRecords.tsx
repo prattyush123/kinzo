@@ -5,7 +5,7 @@ import { accountStore, currentProfile, api, write, type Profile } from "../../au
 import { seal,open } from "../../auth/crypto.mjs";
 
 type Room={room:string,key:string,name:string,demoId?:string,email?:string,classSection?:string,rollNumber?:string};
-const categories=["Marks","Subject details","Attendance","Assignment","Notice","Activity","Report card","Study plan","Discipline"];
+const categories=["Subject details","Notice","Activity","Report card","Study plan","Discipline"];
 const keyOf=(r:Room)=>crypto.subtle.importKey("raw",Uint8Array.from(atob(r.key),c=>c.charCodeAt(0)),"AES-GCM",false,["encrypt","decrypt"]);
 export const linkedStudents=():Room[]=>JSON.parse(accountStore.getItem("school-rooms")||"[]");
 type Publication={id:string,category:string,title:string,details:string,extra?:object,task?:string};
@@ -84,10 +84,10 @@ export function SchoolRecords({profile,expanded=false,category=""}:{profile:Prof
  {admin&&<><div className="flex gap-4">{["child","parent"].map(role=><button key={role} disabled={busy} onClick={()=>run(async()=>{const {token}=await api("school/invite",{room:r.room,role});setInv([r.room,token,r.key].join("."))})}>Invite {role}</button>)}</div>
  {inv&&<label>Share privately with the intended recipient<input aria-label="Invitation code" className={style+" w-full"} readOnly value={inv} onFocus={e=>e.target.select()}/></label>}
  <form className="grid gap-2" onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);
- run(async()=>{const entry={category:data.get("category"),title:String(data.get("title")).trim(),details:String(data.get("details")).trim(),date:new Date().toISOString().slice(0,10)};if(!entry.title||!entry.details)throw Error("Enter a title and details");
+ run(async()=>{const entry={category:data.get("category"),title:String(data.get("title")).trim(),details:String(data.get("details")).trim(),date:localDate()};if(!entry.title||!entry.details)throw Error("Enter a title and details");
  await api("school/post",{room:r.room,data:await seal(await keyOf(r),r.room,"entry",JSON.stringify(entry))});form.reset();window.dispatchEvent(new Event("kinzo-school-published"));msg("Published")})}}>
- <select className={style} name="category" defaultValue={category||"Marks"} aria-label="Record type">{categories.map(x=><option key={x}>{x}</option>)}</select>
- <input className={style} name="title" placeholder="Subject or title" maxLength={120} required/><textarea className={style} name="details" placeholder="Score, attendance status or details" maxLength={3000} required/><button disabled={busy} className="bg-teal-800 text-white rounded-lg p-2">Publish record</button></form></>}
+ <select className={style} name="category" defaultValue={category||"Subject details"} aria-label="Record type">{categories.map(x=><option key={x}>{x}</option>)}</select>
+ <input className={style} name="title" placeholder="Subject or title" maxLength={120} required/><textarea className={style} name="details" placeholder="Record details" maxLength={3000} required/><button disabled={busy} className="bg-teal-800 text-white rounded-lg p-2">Publish record</button></form></>}
  {!loaded ? <p>Loading records...</p> : !rows.length && <p>No published records yet.</p>}<ul>{rows.filter(x=>!x.sample&&(admin||!category||category.split("|").includes(x.category))).map(x=><li className="border-b py-2" key={x.id}><small>{x.category} · {x.date}</small><h3 className="font-bold">{x.title}</h3><p className="whitespace-pre-wrap">{x.details}</p></li>)}</ul></>}
  {message&&<p role="status">{message}</p>}</div>}</section>
 }

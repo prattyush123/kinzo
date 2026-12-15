@@ -85,6 +85,7 @@ http.createServer(async(req,res)=>{
       return json(200,{id:user.id,name:user.displayName||user.handle,role:user.role});
     }
     if(!session)fail(401,'Please sign in again');
+    if(req.headers["x-kinzo-account"] && req.headers["x-kinzo-account"]!==session.owner)fail(409,"Account changed in another tab. Sign in again.");
     if(path.startsWith('/api/school/'))return school(path,body,session.owner,json,fail);
     if(path==='/api/logout'){
       db.prepare('DELETE FROM sessions WHERE hash=?').run(hash(token));

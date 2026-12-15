@@ -1,5 +1,5 @@
 import {schoolNotifications} from "../../auth/family";
-import { accountStore } from "../../auth/account";
+import { accountStore,write } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { ChevronLeft, Bell, BookOpen, UserCircle, Calendar, ShieldAlert, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -10,13 +10,14 @@ interface ParentNotificationsPageProps {
 }
 
 export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificationsPageProps) {
+  const [problem,showProblem]=useState("");
   const [filter, setFilter] = useState('all');
   const [notifications, setNotifications] = useState<any[]>([]);
   const [readTo,setReadTo]=useState(Number(accountStore.getItem("notifications-read-to")||0));
   const [loading, setLoading] = useState(true);
   useEffect(()=>{
     let alive=true,busy=false;
-    async function refresh(){if(busy)return;busy=true;try{const items=await schoolNotifications();if(alive)setNotifications(items)}catch{}finally{busy=false;if(alive)setLoading(false)}}
+    async function refresh(){if(busy)return;busy=true;try{const items=await schoolNotifications();if(alive){setNotifications(items);showProblem("")}}catch{if(alive)showProblem("Updates unavailable. Retrying…")}finally{busy=false;if(alive)setLoading(false)}}
     refresh();const timer=setInterval(refresh,4000);
     return()=>{alive=false;clearInterval(timer)};
   },[]);
@@ -54,7 +55,7 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
           </button>
           <h1 className="text-xl font-bold text-gray-800 ml-2">Notifications Feed</h1>
         </div>
-        <button onClick={()=>{const latest=Math.max(readTo,...notifications.map(n=>n.id));setReadTo(latest);accountStore.setItem("notifications-read-to",String(latest))}} className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
+        {problem&&<p role="alert">{problem}</p>}<button onClick={async()=>{const latest=Math.max(readTo,...notifications.map(n=>n.id));try{await write("notifications-read-to",String(latest));setReadTo(latest)}catch{window.alert("Unable to mark as read. Please try again.")}}} className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
           <CheckCircle2 className="w-4 h-4" /> Mark read
         </button>
       </div>

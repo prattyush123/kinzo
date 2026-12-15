@@ -1,26 +1,37 @@
 import {keys,seal,open} from "./crypto.mjs";
 const network=window.fetch.bind(window);
-export type Profile={id:string;name:string;role:"parent"|"child"|"admin"};
+export type Profile={handle?:string;id:string;name:string;role:"parent"|"child"|"admin"};
 let active: {profile:Profile;key:CryptoKey}|null=null;
 const cache=new Map<string,string>();
 let pending=Promise.resolve();
 let saveError=false;
 export async function api(route:string,body:unknown,slot=active?.profile.role as string|undefined){
-  const response=await network("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json",...(slot?{"X-Kinzo-Role":slot}:{})},body:JSON.stringify(body)});
+  const response=await network("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json",...(slot?{"X-Kinzo-Role":slot,...(active&&route!=="login"&&route!=="register"&&route!=="read"?{"X-Kinzo-Account":active.profile.id}:{})}:{})},body:JSON.stringify(body)});
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Request failed");
+  if(!response.ok){
+    if(response.status===403&&data.error==="Student record access denied"&&active&&active.profile.role!=="child"){
+      const rooms=JSON.parse(cache.get("school-rooms")||"[]");
+      const remaining=rooms.filter((r:any)=>r.room!==(body as any).room);
+      if(remaining.length<rooms.length){
+        await write("school-rooms",JSON.stringify(remaining));
+        location.reload();
+      }
+    }
+    throw new Error(data.error||"Request failed");
+  }
   return data;
 }
 export async function signIn(handle:string,password:string,register:boolean,role:string,fullName="",invite=""){
   handle=handle.trim().toLowerCase();
   const {proof,key,studentCode,schoolKey}=await keys(handle,password);
   const profile:Profile=await api(register?"register":"login",{handle,proof,role,fullName,invite},role);
+  profile.handle=handle;
   const rows=await api("read",{owner:profile.id},profile.role);
   const values=await Promise.all(rows.map(async(row:any)=>[row.label,await open(key,profile.id,row.label,row.ciphertext)] as const));
   cache.clear();
   for(const [label,value] of values)cache.set(label,value);
   active={key,profile};
-  cache.set("kinzo_current_user",JSON.stringify({...profile,email:""}));
+  cache.set("kinzo_current_user",JSON.stringify({...profile,email:handle}));
   if(profile.role==="child"){
     const rooms=JSON.parse(cache.get("school-rooms")||"[]");
     const room=rooms[0]||{room:profile.id,key:schoolKey,name:profile.name};
@@ -29,11 +40,13 @@ export async function signIn(handle:string,password:string,register:boolean,role
     await api("school/student-code",{room:room.room,lookup,envelope});
     if(!rooms.length)await write("school-rooms",JSON.stringify([room]));
     cache.set("student-code",studentCode.match(/.{1,6}/g).join("-"));
-  }
-  if(profile.role==="admin"&&!cache.has("demo-roster-ready")){
-    const {seedDemoRoster}=await import("../app/data/seedDemoRoster");
-    await seedDemoRoster();
-    await write("demo-roster-ready","1");
+  }else{
+    const rooms=JSON.parse(cache.get("school-rooms")||"[]");
+    if(rooms.length){
+      const allowed=new Set(await api("school/memberships",{}));
+      const linked=rooms.filter((r:any)=>allowed.has(r.room));
+      if(linked.length!==rooms.length)await write("school-rooms",JSON.stringify(linked));
+    }
   }
   return profile;
 }
@@ -89,4 +102,5 @@ export async function connectStudent(code:string,classSection:string,rollNumber:
  const student={...previous,...entry,name:response.name,email:response.email,classSection:classSection||previous?.classSection,rollNumber:rollNumber||previous?.rollNumber};
  await write("school-rooms",JSON.stringify([...rooms.filter((r:any)=>r.room!==entry.room),student]));
  window.dispatchEvent(new Event("kinzo-roster"));
+ return student;
 }

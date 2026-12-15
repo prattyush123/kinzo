@@ -47,7 +47,12 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
 
     setAdding(true);
     try {
-      await connectStudent(uniqueCode,classSection.trim(),rollNumber.trim());
+      const linked=await connectStudent(uniqueCode,classSection.trim(),rollNumber.trim());
+      const label=[linked.classSection,linked.rollNumber&&"Roll "+linked.rollNumber].filter(Boolean).join(" · ");
+      if(label){
+        try{await publishSchoolRecord(linked.room,"Enrolment","School details",label)}
+        catch{toast.error("Connected, but class details were not sent. Retry with the same code.");return}
+      }
       toast.success("Student connected");
       setShowAddModal(false);
       resetForm();
@@ -263,7 +268,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                     </label>
                     <input
                       type="text"
-                      value={classSection}
+                      aria-label="Class section" maxLength={40} value={classSection}
                       onChange={(e) => setClassSection(e.target.value)}
                       placeholder="10-A"
                       className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -277,7 +282,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                     </label>
                     <input
                       type="text"
-                      value={rollNumber}
+                      aria-label="Roll number" maxLength={20} value={rollNumber}
                       onChange={(e) => setRollNumber(e.target.value)}
                       placeholder="42"
                       className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -322,4 +327,3 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
     </div>
   );
 }
-

@@ -7,7 +7,7 @@ export function currentRecords(rows) {
   const seen = new Set();
   return rows.filter(row => {
     if (row.sample) return false;
-    const key = row.category==="Marks"&&row.taskId ? "grade/"+row.taskId : row.category === "Attendance" ? row.date :
+    const key = row.category==="Enrolment" ? "class" : row.category==="Marks"&&row.taskId ? "grade/"+row.taskId : row.category === "Attendance" ? row.date :
       row.category === "Marks" && row.assessmentType ?
         JSON.stringify([row.date,row.title.trim().toLowerCase(),row.assessmentType]) : null;
     if (!key) return true;
@@ -39,6 +39,11 @@ export function markOf(row) {
   return {id:row.id,subject:row.title,score,max,assessment:row.assessmentType||match?.[3]||"Assessment",date:row.date};
 }
 
+export function publishedMarks(rows) {
+  return rows.filter(r=>r.category==="Marks").map(markOf).filter(Boolean)
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+}
+
 export function parseMarks(text,students){
   const lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
   const fields=(line,n)=>{
@@ -67,4 +72,14 @@ export function parseMarks(text,students){
     seen.add(key);
     return {id,subject,score:+score,maxScore:+total};
   });
+}
+
+export function minutes(value){
+  const m=/^(?:(\d{1,2})h)?\s*(?:(\d{1,4})m)?$/i.exec(value.trim());
+  return m?Number(m[1]||0)*60+Number(m[2]||0):0;
+}
+export function overlaps(task,list){
+  const start=t=>Number(t.time.slice(0,2))*60+Number(t.time.slice(3,5));
+  const a=start(task),b=a+minutes(task.duration);
+  return b>1440||list.some(t=>a<start(t)+minutes(t.duration)&&b>start(t));
 }

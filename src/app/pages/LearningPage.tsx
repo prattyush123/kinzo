@@ -1,4 +1,5 @@
-import {achievements,recommendedGoals} from "../data/learningHighlights";
+import {localDate} from "../data/academic.mjs";
+import {write} from "../../auth/account";
 import {FamilyLearning} from "../components/FamilyLearning";
 import {accountStore} from "../../auth/account";
 import {shareLearning} from "../../auth/family";
@@ -37,6 +38,14 @@ const itemVariants = {
 
 export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigateToSubject }: LearningPageProps) {
   const { subjects, loading } = useLearning();
+  const completed=subjects.flatMap(s=>s.courses.flatMap(c=>c.lessons)).filter(l=>l.completed);
+  const days=new Set(completed.filter(l=>l.completedAt).map(l=>localDate(new Date(l.completedAt!))));
+  const cursor=new Date();
+  if(!days.has(localDate(cursor)))cursor.setDate(cursor.getDate()-1);
+  let streak=0;
+  while(days.has(localDate(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
+  const xp=completed.length*10;
+  const trophies=subjects.filter(s=>s.totalProgress===100);
   const [showReflection, setShowReflection] = useState(false);
   const [hoveredSubject, setHoveredSubject] = useState<string | null>(null);
 
@@ -61,9 +70,10 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
     }
   };
 
-  const handleReflectionSubmit = (feedback: string) => {
-    accountStore.setItem("learning-reflection",feedback);void shareLearning(subjects).catch(()=>{});
-    setShowReflection(false);
+  const handleReflectionSubmit = async (mood:string,note:string) => {
+    const feedback=[mood,note.trim()].filter(Boolean).join(" · ");
+    try{await write("learning-reflection",feedback);await shareLearning(subjects)}catch{window.alert("Reflection could not sync. Retry when connected.");return false}
+    return true;
   };
 
   return (
@@ -116,8 +126,8 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           <div className="relative z-10 grid grid-cols-3 gap-4">
             {[
               { label: 'Subjects', value: subjects.length, color: 'text-[#4CA1D9]' },
-              { label: 'Trophies', value: 12, color: 'text-[#88BCA1]' },
-              { label: 'Total XP', value: 540, color: 'text-[#FFD166]' }
+              { label: 'Trophies', value: trophies.length, color: 'text-[#88BCA1]' },
+              { label: 'Total XP', value: xp, color: 'text-[#FFD166]' }
             ].map((stat, i) => (
               <motion.div
                 key={i}
@@ -151,11 +161,11 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           <motion.div variants={itemVariants} className="relative group">
             <div className="absolute inset-0 bg-gradient-to-r from-[#FFD166]/20 to-[#FF6B6B]/20 rounded-[32px] blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <LearningStreakCard 
-              streakDays={12}
-              totalXP={540}
-              currentLevel={3}
+              streakDays={streak}
+              totalXP={xp}
+              currentLevel={Math.floor(xp/200)+1}
               xpToNextLevel={200}
-              currentXP={140}
+              currentXP={xp%200}
             />
           </motion.div>
 
@@ -301,113 +311,17 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
             </div>
           </motion.button>
 
-          {/* Radar & Weekly Stats */}
-          <motion.div variants={itemVariants} className="space-y-6">
-            <div className="bg-white/60 backdrop-blur-xl border border-white/80 rounded-[32px] p-2 shadow-sm">
-              <SkillRadarChart />
-            </div>
-            <div className="bg-white/60 backdrop-blur-xl border border-white/80 rounded-[32px] p-2 shadow-sm">
-              <WeeklyLearningGraph />
-            </div>
-          </motion.div>
-
-          {/* Achievements */}
-          <motion.div variants={itemVariants}>
-            <h3 className="text-slate-800 font-extrabold tracking-tight mb-4 flex items-center gap-2 text-lg">
-              <motion.div 
-                whileHover={{ rotate: 20, scale: 1.1 }}
-                className="bg-gradient-to-br from-[#FFD166] to-[#FF9F1C] p-1.5 rounded-xl shadow-md"
-              >
-                <Award className="w-4 h-4 text-white" />
-              </motion.div>
-              Trophy Room
-            </h3>
-            <div className="space-y-3">
-              {achievements.map((achievement, index) => (
-                <motion.div
-                  key={index}
-                  whileHover={{ scale: 1.02, x: 5 }}
-                  className="bg-white/60 backdrop-blur-xl border border-white/80 rounded-[24px] p-4 shadow-sm flex items-center gap-4 cursor-pointer group"
-                >
-                  <motion.div 
-                    whileHover={{ rotate: 360, scale: 1.2 }}
-                    transition={{ duration: 0.5 }}
-                    className="text-4xl bg-gradient-to-br from-slate-50 to-slate-100 p-3 rounded-[20px] shadow-inner group-hover:shadow-md transition-shadow"
-                  >
-                    {achievement.icon}
-                  </motion.div>
-                  <div className="flex-1">
-                    <h4 className="text-slate-800 font-bold">{achievement.name}</h4>
-                    <p className="text-xs font-medium text-slate-500 mt-0.5">{achievement.description}</p>
-                    <p className="text-[10px] font-bold text-[#A8E6CF] mt-1.5 uppercase tracking-wider">{achievement.date}</p>
-                  </div>
-                  {achievement.unlocked && (
-                    <motion.div 
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="bg-gradient-to-br from-[#88BCA1] to-[#6D9B81] w-8 h-8 rounded-full flex items-center justify-center shadow-md"
-                    >
-                      <span className="text-white text-sm font-bold">✓</span>
-                    </motion.div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Recommended Goals */}
-          <motion.div variants={itemVariants}>
-            <h3 className="text-slate-800 font-extrabold tracking-tight mb-4 flex items-center gap-2 text-lg">
-              <motion.div 
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="bg-gradient-to-br from-[#FF6B6B] to-[#EF233C] p-1.5 rounded-xl shadow-md"
-              >
-                <Target className="w-4 h-4 text-white" />
-              </motion.div>
-              Next Quests
-            </h3>
-            <div className="space-y-3">
-              {recommendedGoals.map((goal, index) => (
-                <motion.div
-                  key={index}
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-white/60 backdrop-blur-xl border border-white/80 rounded-[24px] p-5 shadow-sm group"
-                >
-                  <div className="flex items-start gap-4">
-                    <div className={`text-3xl bg-gradient-to-br ${goal.color} p-4 rounded-[20px] shadow-lg text-white`}>
-                      {goal.icon}
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="text-slate-800 font-bold">{goal.title}</h4>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className={`text-[10px] font-bold px-2 py-1 rounded-lg uppercase tracking-wider ${
-                          goal.difficulty === 'Easy' ? 'bg-[#88BCA1]/20 text-[#6D9B81]' :
-                          goal.difficulty === 'Medium' ? 'bg-[#FFD166]/20 text-[#FF9F1C]' :
-                          'bg-[#FF6B6B]/20 text-[#EF233C]'
-                        }`}>
-                          {goal.difficulty}
-                        </span>
-                        <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-lg">⏱️ {goal.duration}</span>
-                      </div>
-                    </div>
-                    <motion.button 
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      className={`bg-gradient-to-br ${goal.color} text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg opacity-90 hover:opacity-100 transition-opacity`}
-                    >
-                      Play
-                    </motion.button>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.div variants={itemVariants}>
-            <Leaderboard />
-          </motion.div>
-
+          <section className="rounded-3xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-extrabold">Learning activity</h2>
+            <p className="mt-1 text-sm text-slate-600">10 XP per completed lesson. Every 200 XP earns a level. Finish a subject to earn a trophy.</p>
+            <div className="my-4 flex justify-between">{Array.from({length:7},(_,i)=>{
+              const d=new Date();d.setDate(d.getDate()+i-6);
+              const total=completed.filter(l=>l.completedAt&&localDate(new Date(l.completedAt))===localDate(d)).length;
+              return <div key={i} className="text-center text-xs"><strong className="mb-2 block rounded-xl bg-emerald-50 p-2 text-teal-800">{total}</strong>{d.toLocaleDateString("en",{weekday:"short"})}</div>
+            })}</div>
+            <p className="text-sm">Lessons completed each day · Last 7 days</p>
+            {trophies.map(s=><p className="mt-3 font-bold" key={s.id}>🏆 {s.name}</p>)}
+          </section>
           <motion.div variants={itemVariants}>
              <DailyReflectionPrompt onClick={() => setShowReflection(true)} />
           </motion.div>

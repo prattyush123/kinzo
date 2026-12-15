@@ -4,6 +4,10 @@ export function schoolRoutes(db){
   db.exec(`CREATE TABLE IF NOT EXISTS school_members(room TEXT,owner TEXT,role TEXT,PRIMARY KEY(room,role));
     CREATE TABLE IF NOT EXISTS coursework(room TEXT,task TEXT,submitted INTEGER,answer TEXT,attachment TEXT,PRIMARY KEY(room,task));
     CREATE INDEX IF NOT EXISTS coursework_task ON coursework(task);
+    CREATE TABLE IF NOT EXISTS school_chat(id INTEGER PRIMARY KEY,room TEXT,role TEXT,stamp INTEGER,data TEXT,nonce TEXT,UNIQUE(room,role,nonce));
+    CREATE INDEX IF NOT EXISTS chat_room ON school_chat(room,id);
+    CREATE TABLE IF NOT EXISTS blocked_links(room TEXT,owner TEXT,role TEXT,PRIMARY KEY(room,owner));
+    CREATE TABLE IF NOT EXISTS family_info(room TEXT,kind TEXT,data TEXT,version INTEGER,PRIMARY KEY(room,kind));
     CREATE TABLE IF NOT EXISTS family_sos(room TEXT PRIMARY KEY,id TEXT,data TEXT);
     CREATE TABLE IF NOT EXISTS learning_snapshots(room TEXT PRIMARY KEY,data TEXT,version INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS student_codes(owner TEXT PRIMARY KEY,lookup TEXT UNIQUE,room TEXT,envelope TEXT);
@@ -13,12 +17,17 @@ export function schoolRoutes(db){
     CREATE INDEX IF NOT EXISTS school_room_entries ON school_entries(room,id);`);
   return function handle(path,body,owner,json,fail){
     const role=db.prepare('SELECT role FROM users WHERE id=?').get(owner).role;
+    if(path==='/api/school/memberships'){
+      const rooms=db.prepare('SELECT room FROM school_members WHERE owner=?').all(owner);
+      return json(200,rooms.map(r=>r.room));
+    }
     const room=body.room;
     if(path==='/api/school/connect-student'||path==='/api/school/connect-parent'){
       const required=path.endsWith('connect-parent')?'parent':'admin';
       if(role!==required)fail(403,'Incorrect account role');
       const student=db.prepare('SELECT s.room,s.envelope,u.displayName,u.handle FROM student_codes s JOIN users u ON u.id=s.owner WHERE s.lookup=?').get(String(body.lookup));
       if(!student)fail(404,'Student code not found');
+      if(db.prepare("SELECT 1 FROM blocked_links WHERE room=? AND owner=?").get(student.room,owner))fail(403,"Connection revoked by student");
       db.prepare("INSERT OR IGNORE INTO school_members VALUES(?,?,?)").run(student.room,owner,required);
       const admin=db.prepare("SELECT owner FROM school_members WHERE room=? AND role=?").get(student.room,required);
       if(admin.owner!==owner)fail(409,'Student is already connected to another account for this role');
@@ -69,10 +78,12 @@ export function schoolRoutes(db){
     }
     if(path==='/api/school/create'){
       if(role!=='admin')fail(403,'Administrator required');
+      if(!member&&db.prepare("SELECT 1 FROM school_members WHERE room=?").get(room))fail(403,"Record is already assigned");
       if(!member)db.prepare('INSERT INTO school_members VALUES(?,?,?)').run(room,owner,role);
       return json(200,{});
     }
     if(path==='/api/school/join'){
+      if(db.prepare("SELECT 1 FROM blocked_links WHERE room=? AND owner=?").get(room,owner))fail(403,"Connection revoked by student");
       if(member)return json(200,{});
       const invite=db.prepare('SELECT room FROM school_invites WHERE hash=? AND room=? AND role=? AND expires>?').get(hash(String(body.token)),room,role,Date.now());
       if(!invite)fail(403,'Invalid or expired invitation for this role');
@@ -81,6 +92,45 @@ export function schoolRoutes(db){
       return json(200,{});
     }
     if(!member)fail(403,'Student record access denied');
+    if(path==='/api/school/links'){
+      if(role!=="child")fail(403,"Student access required");
+      return json(200,db.prepare(`SELECT m.role,u.displayName AS name,m.owner FROM school_members m JOIN users u ON u.id=m.owner WHERE m.room=? AND m.role!='child'`).all(room));
+    }
+    if(path==='/api/school/revoke'){
+      if(role!=="child"||!["admin","parent"].includes(body.role))fail(403,"Student access required");
+      const target=db.prepare("SELECT owner FROM school_members WHERE room=? AND role=?").get(room,body.role);
+      if(!target||target.owner!==body.target)fail(409,"Connection changed. Refresh and retry.");
+      db.exec("BEGIN IMMEDIATE");
+      try{
+        db.prepare("INSERT INTO blocked_links VALUES(?,?,?)").run(room,target.owner,body.role);
+        db.prepare("DELETE FROM school_members WHERE room=? AND owner=?").run(room,target.owner);
+        db.prepare("DELETE FROM school_invites WHERE room=?").run(room);
+        if(body.role==="parent")db.prepare("DELETE FROM family_sos WHERE room=?").run(room);
+        db.exec("COMMIT");
+      }catch(e){db.exec("ROLLBACK");throw e}
+      return json(200,{});
+    }
+    if(path==='/api/school/chat'){
+      if(!db.prepare("SELECT 1 FROM school_members WHERE room=? AND role='admin'").get(room))fail(409,"Link a school account to start messaging.");
+      if(body.data!==undefined){
+        if(typeof body.data!=="string"||body.data.length>9000||!/^[A-Za-z0-9+/=]+$/.test(body.data)||typeof body.nonce!=="string"||!/^[a-f0-9-]{36}$/.test(body.nonce))fail(400,"Invalid message");
+        db.prepare("INSERT OR IGNORE INTO school_chat(room,role,stamp,data,nonce) VALUES(?,?,?,?,?)").run(room,role,Date.now(),body.data,body.nonce);
+      }
+      const after=Number.isSafeInteger(body.after)?body.after:0;
+      return json(200,db.prepare("SELECT id,role,stamp,data,nonce FROM school_chat WHERE room=? AND id>? ORDER BY id LIMIT 100").all(room,after));
+    }
+    if(path==='/api/school/family-info'){
+      const {kind,data,version}=body;
+      if(role==="admin"||!["health","position","focus"].includes(kind))fail(403,"Family access required");
+      if(data!==undefined){
+        if(role!=="child")fail(403,"Student access required");
+        if(typeof data!=="string"||data.length>150000||!/^[A-Za-z0-9+/=]+$/.test(data))fail(400,"Invalid record");
+        const current=db.prepare("SELECT version FROM family_info WHERE room=? AND kind=?").get(room,kind);
+        if((current?.version||0)!==version)fail(409,"A newer record exists. Refresh and retry.");
+        db.prepare("INSERT OR REPLACE INTO family_info VALUES(?,?,?,?)").run(room,kind,data,version+1);
+      }
+      return json(200,db.prepare("SELECT data,version FROM family_info WHERE room=? AND kind=? AND version>?").get(room,kind,Number(version)||0)||{});
+    }
     if(path==='/api/school/my-work'){
       if(role!=="child")fail(403,"Student access required");
       return json(200,db.prepare("SELECT task,submitted FROM coursework WHERE room=? AND submitted IS NOT NULL").all(room));

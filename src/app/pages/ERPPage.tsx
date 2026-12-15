@@ -48,7 +48,7 @@ const itemVariants = {
 };
 
 export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcademics, onNavigateToActivities, onNavigateToChat, onNavigateToAssignments }: ERPPageProps) {
-  const { messages } = useERP();
+
   const [hoveredAnnouncement, setHoveredAnnouncement] = useState<number | null>(null);
   
   const {rows,marks,loading:marksLoading,error:marksError}=usePublishedMarks();
@@ -60,29 +60,8 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
     subject:m.subject,score:m.score,outOf:m.max,color:["from-[#4CA1D9] to-[#3A86FF]","from-[#88BCA1] to-[#6D9B81]","from-[#FFD166] to-[#FF9F1C]"][i%3]
   }));
 
-  const teacherComm = messages.slice(0, 2).map(msg => ({
-    teacher: msg.teacherName,
-    teacherId: msg.teacherId,
-    message: msg.text,
-    date: formatTimestamp(msg.timestamp),
-  }));
-
   const coScholastic=rows.filter(r=>r.category==="Activity").slice(0,3).map(r=>({icon:"🏆",activity:r.title,award:r.details}));
   const announcements=rows.filter(r=>r.category==="Notice");
-  const feedback=rows.find(r=>r.category==="Discipline");
-  const latestBehavior={rating:feedback?.title||"No feedback yet",remarks:feedback?.details||"Your teacher’s feedback will appear here."};
-  function formatTimestamp(timestamp: string) {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays} days ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  }
-
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-24 relative overflow-hidden">
       {/* Dynamic Animated Background Mesh */}
@@ -123,7 +102,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                 className="bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-xl inline-flex items-center gap-2 border border-slate-100 shadow-sm cursor-pointer"
               >
                 <GraduationCap className="w-4 h-4 text-[#4CA1D9]" />
-                <span className="text-sm font-bold text-slate-700 tracking-wide">Student</span>
+                <span className="text-sm font-bold text-slate-700 tracking-wide">{rows.find(r=>r.category==="Enrolment")?.details||"Student"}</span>
               </motion.div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-2 ml-1">School records</p>
             </div>
@@ -188,7 +167,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                   <div className="bg-gradient-to-br from-[#88BCA1] to-[#6D9B81] p-2.5 rounded-2xl shadow-lg shadow-[#88BCA1]/20">
                     <FileText className="w-6 h-6 text-white" />
                   </div>
-                  <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Academics</h3>
+                  <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Academics</h3><span className="text-xs text-slate-600">Latest results</span>
                 </div>
                 <div className="bg-slate-50 p-2 rounded-full group-hover:bg-[#88BCA1]/10 transition-colors">
                   <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#88BCA1]" />
@@ -292,44 +271,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
             </motion.div>
           )}
 
-          {/* Interactive Teacher Communication */}
-          <motion.div variants={itemVariants}>
-            <div className="bg-white/60 backdrop-blur-xl rounded-[32px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-white/80">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="bg-gradient-to-br from-[#FFD166] to-[#FF9F1C] p-2.5 rounded-2xl shadow-lg shadow-[#FFD166]/20">
-                  <MessageSquare className="w-6 h-6 text-white" />
-                </div>
-                <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Direct Messages · Preview</h3>
-              </div>
-              
-              <div className="space-y-3">
-                {teacherComm.map((msg, idx) => (
-                  <motion.div 
-                    key={idx} 
-                    onClick={() => onNavigateToChat(msg)}
-                    whileHover={{ scale: 1.02, x: 5 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="p-4 rounded-[20px] bg-white/80 border border-white shadow-sm cursor-pointer group hover:shadow-md transition-all relative overflow-hidden"
-                  >
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#4CA1D9] to-[#88BCA1] opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden">
-                          <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${msg.teacher}&backgroundColor=e3f2fd`} alt={msg.teacher} />
-                        </div>
-                        <span className="font-extrabold text-sm text-slate-800">{msg.teacher}</span>
-                      </div>
-                      <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded-lg flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {msg.date}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-500 font-medium pl-10 line-clamp-1">{msg.message}</p>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-
+          <button className="flex w-full items-center gap-3 rounded-3xl bg-white p-5 font-extrabold shadow-sm" onClick={()=>onNavigateToChat({teacher:"School"})}><MessageSquare className="text-teal-700"/>School messages<ChevronRight className="ml-auto"/></button>
           {/* Co-Scholastic & Announcements Grid */}
           <div className="grid grid-cols-1 gap-6">
             <motion.div variants={itemVariants}>
@@ -406,98 +348,10 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
             </motion.div>
           </div>
 
-          {/* AI Smart Plan (If exists) */}
-          <AnimatePresence>
-            {useERP().smartPlans && (
-              <motion.div variants={itemVariants} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
-                <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-[32px] p-6 shadow-xl relative overflow-hidden text-white">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl animate-pulse" />
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="bg-white/20 p-2.5 rounded-2xl backdrop-blur-md border border-white/20">
-                        <TrendingUp className="w-6 h-6 text-white" />
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-lg tracking-tight">AI Smart Study Plan</h3>
-                        <p className="text-xs text-indigo-100 font-bold">{useERP().smartPlans.title}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2 mt-4">
-                      {useERP().smartPlans.schedule.map((item: any, idx: number) => (
-                        <div key={idx} className="bg-white/20 backdrop-blur-md rounded-xl p-3 flex items-center gap-4">
-                          <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center font-bold text-sm">{item.day}</div>
-                          <div className="font-semibold text-sm leading-tight">{item.task}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Discipline Alerts */}
-          <AnimatePresence>
-            {useERP().discipline && useERP().discipline.length > 0 && (
-              <motion.div variants={itemVariants} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
-                <div className="bg-gradient-to-br from-rose-500 to-red-600 rounded-[32px] p-6 shadow-xl relative overflow-hidden text-white">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="bg-white/20 p-2.5 rounded-2xl backdrop-blur-md border border-white/20">
-                        <AlertCircle className="w-6 h-6 text-white" />
-                      </div>
-                      <h3 className="font-extrabold text-lg tracking-tight">Discipline Alert</h3>
-                    </div>
-                    {useERP().discipline.map((d: any, idx: number) => (
-                      <div key={idx} className="bg-white/10 backdrop-blur-md border border-white/20 rounded-[24px] p-5 mb-3 last:mb-0">
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="font-bold text-rose-100 text-sm">{d.type}</span>
-                          <span className="text-xs font-bold text-white/70">{d.date}</span>
-                        </div>
-                        <p className="text-sm font-medium leading-relaxed">{d.description}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Glowing Behavior Card */}
-          <motion.div variants={itemVariants}>
-            <motion.div 
-              whileHover={{ scale: 1.02, y: -4 }}
-              className="bg-gradient-to-br from-[#88BCA1] to-[#6D9B81] rounded-[32px] p-6 shadow-xl relative overflow-hidden text-white"
-            >
-              <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
-              
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="bg-white/20 p-2.5 rounded-2xl backdrop-blur-md border border-white/20">
-                    <Award className="w-6 h-6 text-white" />
-                  </div>
-                  <h3 className="font-extrabold text-lg tracking-tight">Conduct & Discipline</h3>
-                </div>
-                
-                <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-[24px] p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-bold text-white/90">Current Rating</span>
-                    <motion.span 
-                      animate={{ scale: [1, 1.05, 1] }}
-                      transition={{ duration: 2, repeat: Infinity }}
-                      className="px-3 py-1 bg-white text-[#6D9B81] text-xs font-black rounded-full flex items-center gap-1 shadow-sm"
-                    >
-                      <CheckCircle2 className="w-4 h-4" /> {latestBehavior.rating}
-                    </motion.span>
-                  </div>
-                  <p className="text-sm text-white/90 leading-relaxed font-medium">
-                    "{latestBehavior.remarks}"
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
+          {rows.filter(r=>["Discipline","Study plan","Subject details"].includes(r.category)).map(r=><article key={r.id} className="rounded-3xl bg-white p-5 shadow-sm">
+            <p className="text-sm font-bold text-teal-700">{r.category} · {r.date}</p>
+            <h3 className="my-2 font-extrabold">{r.title}</h3><p className="whitespace-pre-line break-words">{r.details}</p>
+          </article>)}
         </motion.div>
 
         <BottomNavbar activeTab="erp" onTabChange={onTabChange} />

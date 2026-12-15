@@ -1,4 +1,5 @@
-import {useEffect,useState,useRef} from "react";
+import {useStudent} from "../components/useStudent";
+import {useLayoutEffect,useEffect,useState,useRef} from "react";
 import {familyRooms,joinFamily,readLearning,readSchoolUpdates} from "../../auth/family";
 import type {Subject} from "../data/courseData";
 import {currentRecords,localDate,monthSummary} from "../data/academic.mjs";
@@ -45,12 +46,12 @@ export function FamilyLearning({parent=false,erp=false,onBack}:{parent?:boolean,
  const connector=useRef<HTMLDetailsElement>(null);
  const [expanded,expand]=useState(false);
  const [loaded,setLoaded]=useState(false);
- const [rooms,setRooms]=useState(familyRooms),[selected,select]=useState(""),[code,input]=useState(""),[busy,lock]=useState(false),[error,setError]=useState("");
+ const [rooms,setRooms]=useState(familyRooms),[selected,select]=useStudent(),[code,input]=useState(""),[busy,lock]=useState(false),[error,setError]=useState("");
  const [syncError,setSyncError]=useState("");
  const [records,setRecords]=useState<any[]>([]),[progress,setProgress]=useState<{subjects:Subject[],reflection?:string}|null>(null);
  const room=rooms.find(r=>r.room===selected)||rooms[0];
  useEffect(()=>{const sync=()=>setRooms(familyRooms());window.addEventListener("kinzo-roster",sync);return()=>window.removeEventListener("kinzo-roster",sync)},[]);
- useEffect(()=>{
+ useLayoutEffect(()=>{
    let live=true,pending=false,after=0,version=0;setLoaded(false);expand(false);setSyncError("");setRecords([]);setProgress(null);setError("");
    if(!room)return;
    async function update(){
@@ -69,7 +70,7 @@ export function FamilyLearning({parent=false,erp=false,onBack}:{parent?:boolean,
  const lessons=progress?.subjects.flatMap(s=>s.courses.flatMap(c=>c.lessons))||[];
  const done=lessons.filter(l=>l.completed).length;
  const [filter,setFilter]=useState("");
- const visible=records.filter(x=>erp||["Marks","Subject details","Assignment","Study plan","Report card"].includes(x.category));
+ const visible=records.filter(x=>x.category!=="Enrolment").filter(x=>erp||["Marks","Subject details","Assignment","Study plan","Report card"].includes(x.category));
  const percent=lessons.length?Math.round(done*100/lessons.length):0;
  const filtered=visible.filter(r=>!filter||r.category===filter);
  const initials=room?.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase();
@@ -85,6 +86,7 @@ export function FamilyLearning({parent=false,erp=false,onBack}:{parent?:boolean,
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">Linked student</p>
         {rooms.length>1?<select aria-label="Choose student" value={room.room} className="w-full bg-transparent py-1 text-lg font-bold" onChange={e=>{setFilter("");select(e.target.value)}}>{rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}</select>:<h2 className="break-words text-xl font-extrabold">{room.name}</h2>}
+        <p className="text-sm font-semibold text-slate-600">{records.find(r=>r.category==="Enrolment")?.details}</p>
       </div>
     </div>}
     {room&&progress&&<div className="mt-5 flex items-center justify-between rounded-[22px] bg-white/85 px-5 py-4">

@@ -1,3 +1,4 @@
+import {Practice} from "../components/Practice";
 import { ArrowLeft, CheckCircle2, Circle, Lock, Play, Trophy, MessageCircle, Plus, X, Edit2, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useState } from 'react';
@@ -108,7 +109,7 @@ export function CourseDetailPage({
             </div>
           </div>
 
-          {/* Lessons List */}
+          <Practice key={course.id} course={course.id}/>
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-gray-800 flex items-center gap-2">

@@ -71,7 +71,7 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         
         const newLessons = course.lessons.map(lesson => {
           if (lesson.id !== lessonId) return lesson;
-          return { ...lesson, completed: !lesson.completed };
+          return { ...lesson, completed: !lesson.completed,completedAt:lesson.completed?undefined:new Date().toISOString() };
         });
         
         // Recalculate course progress

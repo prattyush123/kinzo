@@ -23,9 +23,9 @@ export function FloatingAIChatbot({ isEmergency = false, onClick }: FloatingAICh
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      text: isEmergency 
-        ? '🚨 Emergency mode activated. I\'m here to help you stay calm. What do you need?'
-        : '👋 Hi David! I\'m Ava, your AI learning companion. I can help with all your CBSE subjects (Math, Science, Computer Science, English, History, Art & more), study tips, and even mental health support. What\'s on your mind today? 💙',
+      text: isEmergency
+        ? "I can show support options. This chat cannot call anyone or send an alert."
+        : "Hi! I'm Ava. Ask me about a topic from my offline study notes.",
       sender: 'ava',
       timestamp: new Date(),
     },
@@ -42,13 +42,13 @@ export function FloatingAIChatbot({ isEmergency = false, onClick }: FloatingAICh
     scrollToBottom();
   }, [messages]);
 
-  const handleSendMessage = () => {
-    if (!inputValue.trim()) return;
+  const handleSendMessage = (question = inputValue) => {
+    if (!question.trim()) return;
 
     // Add user message
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputValue,
+      text: question,
       sender: 'user',
       timestamp: new Date(),
     };
@@ -59,7 +59,7 @@ export function FloatingAIChatbot({ isEmergency = false, onClick }: FloatingAICh
 
     // Simulate AI thinking and respond
     setTimeout(() => {
-      const answer = findAnswer(inputValue);
+      const answer = findAnswer(question);
       const avaMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: answer,
@@ -72,8 +72,7 @@ export function FloatingAIChatbot({ isEmergency = false, onClick }: FloatingAICh
   };
 
   const handleQuickQuestion = (question: string) => {
-    setInputValue(question);
-    setTimeout(() => handleSendMessage(), 100);
+    handleSendMessage(question);
   };
 
   return (
@@ -81,7 +80,7 @@ export function FloatingAIChatbot({ isEmergency = false, onClick }: FloatingAICh
       {/* Floating Chat Button */}
       <AnimatePresence>
         {!isOpen && (
-          <motion.button
+          <motion.button aria-label="Ask Ava"
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
@@ -255,7 +254,7 @@ export function FloatingAIChatbot({ isEmergency = false, onClick }: FloatingAICh
                   className="flex-1 rounded-full"
                 />
                 <Button
-                  onClick={handleSendMessage}
+                  onClick={()=>handleSendMessage()}
                   size="sm"
                   className="rounded-full bg-gradient-to-br from-[#3A86FF] to-[#A7C7A9] hover:from-[#2E6FDB] hover:to-[#8FB494]"
                 >

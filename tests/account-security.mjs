@@ -12,6 +12,13 @@ try{
  const a=await keys('student.a','secure test passphrase 1'),b=await keys('student.b','secure test passphrase 2');
  async function register(handle,proof){const r=await api('register',{handle,proof,role:'child'});assert.equal(r.status,200);const h=r.headers.get('set-cookie');assert.match(h,/HttpOnly/);return {owner:(await r.json()).id,cookie:h.split(';')[0]}}
  const alice=await register('student.a',a.proof),bob=await register('student.b',b.proof);
+ // A stale tab must not read or end the other account's new session.
+ for(const path of ["school/memberships","logout"]){
+   const response=await fetch(origin+"/api/"+path,{method:"POST",headers:{
+     "Content-Type":"application/json",origin,cookie:bob.cookie,"X-Kinzo-Account":alice.owner},body:"{}"});
+   assert.equal(response.status,409);
+ }
+ assert.equal((await api("read",{owner:bob.owner},bob.cookie)).status,200);
  const room=crypto.randomUUID(), alertId=crypto.randomUUID();
  const make=async(handle,role,extra={})=>{const r=await api("register",{handle,role,proof:a.proof,...extra});assert.equal(r.status,200);return r.headers.get("set-cookie").split(";")[0]};
  const admin=await make("school.admin","admin",{invite:(await readFile(join(directory,"admin-invite.txt"),"utf8")).trim()});
@@ -60,6 +67,35 @@ try{
  assert.equal((await api("school/sos-resolve",{room,id:alertId},parent)).status,200);
  assert.deepEqual(await(await api("school/sos-status",{room},parent)).json(),{});
  console.log("PASS: linked family SOS trigger/read/resolve, stale resolution, unrelated user and admin denial");
+ const lookup=crypto.randomUUID().replaceAll("-","").repeat(2);
+ assert.equal((await api("school/student-code",{room,lookup,envelope:data},alice.cookie)).status,200);
+ const otherParent=await make("other.parent","parent");
+ for(const cookie of [parent,parent])assert.equal((await api("school/connect-parent",{lookup},cookie)).status,200);
+ assert.equal((await api("school/connect-parent",{lookup},otherParent)).status,409);
+ assert.equal((await api("school/connect-parent",{lookup:"bad"},otherParent)).status,404);
+ assert.equal((await api("school/connect-parent",{lookup},admin)).status,403);
+ const nonce=crypto.randomUUID();
+ const msg={room,data,nonce};
+ for(let n=0;n<2;n++)assert.equal((await api("school/chat",msg,alice.cookie)).status,200);
+ assert.equal((await(await api("school/chat",{room},parent)).json()).length,1);
+ assert.equal((await api("school/chat",{room},bob.cookie)).status,403);
+ for(const kind of ["health","position","focus"]){
+   const record={room,kind,data,version:0};
+   assert.equal((await api("school/family-info",record,alice.cookie)).status,200);
+   assert.equal((await api("school/family-info",record,alice.cookie)).status,409);
+   assert.equal((await api("school/family-info",record,parent)).status,403);
+   assert.equal((await api("school/family-info",{room,kind},admin)).status,403);
+   assert.equal((await(await api("school/family-info",{room,kind},parent)).json()).data,data);
+ }
+ const links=await(await api("school/links",{room},alice.cookie)).json();
+ const target=links.find(l=>l.role==="parent").owner;
+ assert.deepEqual(await (await api("school/memberships",{},parent)).json(),[room]);
+ assert.equal((await api("school/revoke",{room,role:"parent",target},alice.cookie)).status,200);
+ assert.equal((await api("school/connect-parent",{lookup},parent)).status,403);
+ assert.equal((await api("school/read",{room},parent)).status,403);
+ assert.equal((await api("school/chat",{room},parent)).status,403);
+ assert.deepEqual(await (await api("school/memberships",{},parent)).json(),[]);
+ console.log("PASS: duplicate, incorrect and occupied links, family privacy, message retries and revoked access");
  const label='learning',secret='private learning result',ciphertext=await seal(a.key,alice.owner,label,secret);
  assert.equal((await api('write',{owner:alice.owner,label,ciphertext},alice.cookie)).status,200);
  assert.equal((await api('read',{owner:alice.owner})).status,401);
@@ -79,5 +115,3 @@ try{
  const login=await api('login',{handle:'student.a',proof:a.proof});assert.equal(login.status,200);
  console.log('PASS: registration, login, bad credentials, admin rejection, session cookie, anonymous and cross-account denial, CSRF, encrypted round trip, database plaintext check, wrong key, record substitution, tamper detection and logout invalidation.');
 }finally{server.kill()}
-
-

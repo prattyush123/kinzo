@@ -1,12 +1,13 @@
-import {useEffect,useMemo,useState} from "react";
+import {useLayoutEffect,useMemo,useState} from "react";
 import {familyRooms,readSchoolUpdates} from "../../auth/family";
-import {currentRecords,markOf} from "../data/academic.mjs";
+import {currentRecords,publishedMarks} from "../data/academic.mjs";
 
 export function usePublishedMarks(roomId?:string){
   const [rows,setRows]=useState<any[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
-  useEffect(()=>{
+  useLayoutEffect(()=>{
+    setRows([]);setLoading(true);setError("");
     let live=true, after=0, timer:number;
     const room=roomId?familyRooms().find(r=>r.room===roomId):familyRooms()[0];
     async function refresh(){
@@ -27,6 +28,6 @@ export function usePublishedMarks(roomId?:string){
     refresh();
     return ()=>{live=false;clearTimeout(timer)};
   },[roomId]);
-  const marks=useMemo(()=>rows.filter(r=>r.category==="Marks").map(markOf).filter(Boolean),[rows]);
+  const marks=useMemo(()=>publishedMarks(rows),[rows]);
   return {rows,marks,loading,error};
 }

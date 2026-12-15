@@ -15,6 +15,10 @@ export function schoolRoutes(db){
     CREATE TABLE IF NOT EXISTS school_entries(id INTEGER PRIMARY KEY,room TEXT,data TEXT);
     CREATE TABLE IF NOT EXISTS exhibition_imports(room TEXT PRIMARY KEY);
     CREATE INDEX IF NOT EXISTS school_room_entries ON school_entries(room,id);`);
+  const columns=new Set(db.prepare("PRAGMA table_info(school_entries)").all().map(c=>c.name));
+  if(!columns.has("author"))db.exec("ALTER TABLE school_entries ADD COLUMN author TEXT");
+  if(!columns.has("published"))db.exec("ALTER TABLE school_entries ADD COLUMN published INTEGER");
+  const publish=db.prepare("INSERT INTO school_entries(room,data,author,published) VALUES(?,?,?,?)");
   return function handle(path,body,owner,json,fail){
     const role=db.prepare('SELECT role FROM users WHERE id=?').get(owner).role;
     if(path==='/api/school/memberships'){
@@ -51,13 +55,13 @@ export function schoolRoutes(db){
       const {entries}=body;
       if(!Array.isArray(entries)||!entries.length||entries.length>500)fail(400,'Expected 1 to 500 entries');
       const member=db.prepare("SELECT 1 FROM school_members WHERE owner=? AND room=? AND role='admin'");
-      const insert=db.prepare("INSERT INTO school_entries(room,data) VALUES(?,?)");
+
       db.exec("BEGIN IMMEDIATE");
       try {
         for(const entry of entries){
           if(typeof entry?.room!=="string"||!member.get(owner,entry.room))fail(403,"Student is not linked");
           if(typeof entry.data!=="string"||entry.data.length>24000||!/^[A-Za-z0-9+/=]+$/.test(entry.data))fail(400,"Invalid entry");
-          insert.run(entry.room,entry.data);
+          publish.run(entry.room,entry.data,owner,Date.now());
           if(entry.task!==undefined){
             if(typeof entry.task!=="string"||!/^[a-f0-9-]{36}$/.test(entry.task))fail(400,"Invalid assignment");
             db.prepare("INSERT INTO coursework(room,task) VALUES(?,?)").run(entry.room,entry.task);
@@ -184,6 +188,12 @@ export function schoolRoutes(db){
     }
     if(path==='/api/school/read')return json(200,db.prepare('SELECT id,data FROM school_entries WHERE room=? AND id>? ORDER BY id DESC').all(room,Number.isSafeInteger(body.after)?body.after:0));
     if(role!=='admin')fail(403,'Administrator required');
+    if(path==='/api/school/history'){
+      const rows=db.prepare(`SELECT e.id,e.data,e.published,u.displayName AS author
+        FROM school_entries e LEFT JOIN users u ON u.id=e.author
+        WHERE e.room=? ORDER BY e.id DESC`).all(room);
+      return json(200,rows);
+    }
     if(path==='/api/school/import'){
       const entries=body.entries;
       if(!Array.isArray(entries)||!entries.length||entries.length>2000||entries.some(x=>typeof x!=="string"||!x.length||x.length>200000||!/^[A-Za-z0-9+/=]+$/.test(x)))fail(400,"Invalid examples");
@@ -204,7 +214,7 @@ export function schoolRoutes(db){
     }
     if(path==='/api/school/post'){
       if(typeof body.data!=='string'||body.data.length>24000||!/^[A-Za-z0-9+/=]+$/.test(body.data))fail(400,'Invalid entry');
-      db.prepare('INSERT INTO school_entries(room,data) VALUES(?,?)').run(room,body.data);
+      publish.run(room,body.data,owner,Date.now());
       return json(200,{});
     }
     fail(404,'Unknown operation');

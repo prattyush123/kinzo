@@ -36,6 +36,12 @@ try{
  assert.equal((await api("school/batch",{entries:[{room,data}]},parent)).status,403);
  assert.equal((await batch([{room,data},{room,data}])).status,200);
  for(const cookie of [parent,alice.cookie])assert.equal((await (await api("school/read",{room},cookie)).json()).length,2);
+ const history=await(await api("school/history",{room},admin)).json();
+ assert.equal(history.length,2);
+ assert.ok(history.every(row=>row.author==="school.admin"&&row.published>0));
+ for(const denied of [alice.cookie,bob.cookie,parent])assert.equal((await api("school/history",{room},denied)).status,403);
+ assert.ok((await(await api("school/read",{room},parent)).json()).every(row=>!("author" in row)));
+ console.log("PASS: author and publication time restricted to linked school");
  console.log("PASS: all-or-nothing batch, permission checks and linked readers");
  const task=crypto.randomUUID();
  assert.equal((await batch([{room,data,task}])).status,200);

@@ -1,3 +1,4 @@
+import {MarkHistory} from "../components/MarkHistory";
 import {SchoolChat} from "./TeacherChatPage";
 import {readSchoolUpdates} from "../../auth/family";
 import {parseMarks,localDate,currentRecords,publishedMarks} from "../data/academic.mjs";
@@ -524,6 +525,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         </div>
       </div>
 
+      <MarkHistory/>
       {entryMode==="upload"&&preview.length ? <div>
         <h4 className="font-bold">Review {preview.length} results · {examType}</h4>
         <p className="my-2 text-sm">These results will be dated today. Matching tests for today will be corrected.</p>

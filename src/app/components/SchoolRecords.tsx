@@ -8,15 +8,15 @@ type Room={room:string,key:string,name:string,demoId?:string,email?:string,class
 const categories=["Marks","Subject details","Attendance","Assignment","Notice","Activity","Report card","Study plan","Discipline"];
 const keyOf=(r:Room)=>crypto.subtle.importKey("raw",Uint8Array.from(atob(r.key),c=>c.charCodeAt(0)),"AES-GCM",false,["encrypt","decrypt"]);
 export const linkedStudents=():Room[]=>JSON.parse(accountStore.getItem("school-rooms")||"[]");
-type Publication={id:string,category:string,title:string,details:string,extra?:object};
+type Publication={id:string,category:string,title:string,details:string,extra?:object,task?:string};
 export async function publishBatch(items:Publication[]){
  const rooms=new Map(linkedStudents().map(r=>[r.room,r]));
  const date=localDate();
- const entries=await Promise.all(items.map(async ({id,category,title,details,extra})=>{
+ const entries=await Promise.all(items.map(async ({id,category,title,details,extra,task})=>{
    const room=rooms.get(id);
    if(!room)throw Error("Student is not linked");
    const data=await seal(await keyOf(room),id,"entry",JSON.stringify({category,title,details,date,...extra}));
-   return {room:id,data};
+   return {room:id,data,task};
  }));
  await api("school/batch",{entries});
  window.dispatchEvent(new Event("kinzo-school-published"));

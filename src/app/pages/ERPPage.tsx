@@ -266,15 +266,15 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                     <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center mb-3">
                       <Clock className="w-5 h-5 text-indigo-600" />
                     </div>
-                    <p className="text-2xl font-black text-slate-800">3</p>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Pending</p>
+                    <p className="text-2xl font-black text-slate-800">{rows.filter(r=>r.category==="Assignment"&&r.taskId).length}</p>
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Published</p>
                   </div>
                   <div className="bg-white/50 backdrop-blur-md rounded-2xl p-4 border border-white">
                     <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-3">
                       <CheckCircle2 className="w-5 h-5 text-green-600" />
                     </div>
-                    <p className="text-2xl font-black text-slate-800">12</p>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Completed</p>
+                    <p className="text-2xl font-black text-slate-800">{rows.filter(r=>r.category==="Marks"&&r.taskId).length}</p>
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Graded</p>
                   </div>
                 </div>
 

@@ -7,7 +7,7 @@ export function currentRecords(rows) {
   const seen = new Set();
   return rows.filter(row => {
     if (row.sample) return false;
-    const key = row.category === "Attendance" ? row.date :
+    const key = row.category==="Marks"&&row.taskId ? "grade/"+row.taskId : row.category === "Attendance" ? row.date :
       row.category === "Marks" && row.assessmentType ?
         JSON.stringify([row.date,row.title.trim().toLowerCase(),row.assessmentType]) : null;
     if (!key) return true;

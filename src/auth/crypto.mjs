@@ -2,7 +2,7 @@ const utf8 = new TextEncoder();
 const decode = new TextDecoder();
 const base64 = bytes => {
   let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
+  for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(text);
 };
 export async function keys(handle,password) {

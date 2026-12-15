@@ -1,6 +1,9 @@
-import { accountStore } from "../../auth/account";
+import {api} from "../../auth/account";
+import {familyRooms} from "../../auth/family";
+import {submitTask} from "../../auth/coursework";
+import {usePublishedMarks} from "../components/usePublishedMarks";
 import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -22,6 +25,7 @@ type Assignment = {
   color: string;
   submitted?: string;
   grade?: string;
+  feedback?: string;
 };
 
 export function AssignmentsPage({ onBack, userRole = "child", userId, userName }: { onBack: () => void, userRole?: string | null, userId?: string | null, userName?: string | null }) {
@@ -32,90 +36,27 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [pendingAssignments, setPendingAssignments] = useState<Assignment[]>([]);
-  const [completedAssignments, setCompletedAssignments] = useState<Assignment[]>([]);
-
-  // Load from local storage
-  useEffect(() => {
-    const loadData = () => {
-      let saved = accountStore.getItem('kinzo_assignments');
-      if (!saved) {
-        // Initialize with default data
-        const defaultAssignments = [
-          {
-            id: "assign-1",
-            title: "Newton's Laws Lab Report",
-            subject: "Physics",
-            due: "Tomorrow, 8:00 AM",
-            description: "Write down your observations from the pendulum experiment and calculate the gravitational constant.",
-            totalMarks: "50",
-            color: "indigo",
-            createdAt: new Date().toISOString(),
-            submissions: []
-          },
-          {
-            id: "assign-2",
-            title: "History Essay on WW2",
-            subject: "History",
-            due: "Last week",
-            description: "Write a 500 word essay on the causes of World War 2.",
-            totalMarks: "100",
-            color: "orange",
-            createdAt: new Date().toISOString(),
-            submissions: [
-              {
-                studentId: userId || 'STD-1042',
-                studentName: userName || "David Smith",
-                submittedAt: "Yesterday, 4:30 PM",
-                textSubmission: "World War II, also known as the Second World War, was a global conflict that lasted from 1939 to 1945. The vast majority of the world's countries fought...",
-                fileName: "history_essay.pdf",
-                mark: "95",
-                feedback: "Excellent historical analysis!"
-              }
-            ]
-          }
-        ];
-        accountStore.setItem('kinzo_assignments', JSON.stringify(defaultAssignments));
-        saved = JSON.stringify(defaultAssignments);
-      }
-      
-      if (saved) {
-        const allAssignments: any[] = JSON.parse(saved);
-        const currentUserId = userId || 'STD-1042';
-        
-        const pending: Assignment[] = [];
-        const completed: Assignment[] = [];
-        
-        allAssignments.forEach(a => {
-          const submission = a.submissions?.find((s: any) => s.studentId === currentUserId);
-          const mapped: Assignment = {
-            id: a.id,
-            title: a.title,
-            subject: a.subject,
-            due: a.due,
-            status: submission ? "completed" : "pending",
-            color: a.color,
-            description: a.description,
-            submitted: submission ? submission.submittedAt : undefined,
-            grade: submission?.mark ? `${submission.mark}/${a.totalMarks}` : (submission ? "Pending" : undefined)
-          };
-          
-          if (submission) {
-            completed.push(mapped);
-          } else {
-            pending.push(mapped);
-          }
-        });
-        
-        setPendingAssignments(pending);
-        setCompletedAssignments(completed);
-      }
-    };
-    
-    loadData();
-    window.addEventListener('storage', loadData);
-    return () => window.removeEventListener('storage', loadData);
-  }, [userId]);
+  const {rows,loading,error}=usePublishedMarks();
+  const [done,setDone]=useState<Record<string,number>>({});
+  const [checking,setChecking]=useState(true);
+  const [problem,setProblem]=useState("");
+  useEffect(()=>{
+    let live=true;
+    const room=familyRooms()[0];
+    if(!room){setChecking(false);return}
+    api("school/my-work",{room:room.room}).then(list=>{
+      if(live)setDone(Object.fromEntries(list.map((r:any)=>[r.task,r.submitted])));
+    }).catch(()=>{if(live)setProblem("Could not verify submissions. Reopen Assignments to retry.")})
+      .finally(()=>{if(live)setChecking(false)});
+    return ()=>{live=false};
+  },[]);
+  const tasks=rows.filter(r=>r.category==="Assignment"&&r.taskId).map(r=>{
+    const grade=rows.find(g=>g.category==="Marks"&&g.taskId===r.taskId);
+    return {...r,id:r.taskId,submitted:done[r.taskId]?new Date(done[r.taskId]).toLocaleString():undefined,
+      grade:grade?grade.score+"/"+grade.maxScore:"Pending",feedback:grade?.feedback};
+  });
+  const pendingAssignments=tasks.filter(t=>!t.submitted);
+  const completedAssignments=tasks.filter(t=>t.submitted);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -131,43 +72,16 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
 
     setIsUploading(true);
 
-    // Simulate API call and save to local storage
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    const saved = accountStore.getItem('kinzo_assignments');
-    if (saved && selectedAssignment) {
-      const allAssignments: any[] = JSON.parse(saved);
-      const currentUserId = userId || 'STD-1042';
-      const currentUserName = userName || 'David Smith';
-      
-      const updatedAssignments = allAssignments.map(a => {
-        if (a.id === selectedAssignment.id) {
-          const newSubmission = {
-            studentId: currentUserId,
-            studentName: currentUserName,
-            submittedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-            textSubmission: textSubmission,
-            fileName: selectedFile ? selectedFile.name : undefined
-          };
-          return {
-            ...a,
-            submissions: [...(a.submissions || []), newSubmission]
-          };
-        }
-        return a;
-      });
-      
-      accountStore.setItem('kinzo_assignments', JSON.stringify(updatedAssignments));
-      // Trigger storage event manually for same-window updates
-      window.dispatchEvent(new Event('storage'));
-    }
-
-    toast.success("Assignment submitted successfully!");
-
-    setIsUploading(false);
-    setSelectedAssignment(null);
-    setTextSubmission("");
-    setSelectedFile(null);
+    try {
+      if(!selectedAssignment)return;
+      const task=selectedAssignment.id;
+      const {submitted}=await submitTask(task,textSubmission.trim(),selectedFile);
+      setDone(prev=>({...prev,[task]:submitted}));
+      setSelectedAssignment(null);setTextSubmission("");setSelectedFile(null);
+      setActiveTab("completed");
+      toast.success("Your teacher can now review your work.");
+    } catch(e){toast.error(e instanceof Error?e.message:"Submission failed. Try again.")}
+    finally{setIsUploading(false)}
   };
 
   const subjectColors: Record<string, { bg: string; text: string; gradient: string }> = {
@@ -187,7 +101,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
 
       {/* Header */}
       <div className="px-4 py-5 backdrop-blur-md bg-white/40 sticky top-0 z-20 border-b border-white/60 flex items-center gap-4 shadow-sm">
-        <Button variant="ghost" size="icon" onClick={() => selectedAssignment ? setSelectedAssignment(null) : onBack()} className="rounded-full bg-white/50 hover:bg-white/80 transition-all">
+        <Button variant="ghost" size="icon" disabled={isUploading} aria-label="Back" onClick={() => {if(!selectedAssignment)return onBack();setSelectedAssignment(null);setTextSubmission("");setSelectedFile(null)}} className="rounded-full bg-white/50 hover:bg-white/80 transition-all">
           <ArrowLeft className="w-5 h-5 text-slate-700" />
         </Button>
         <div>
@@ -201,7 +115,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
       </div>
 
       <div className="p-4 max-w-2xl mx-auto pb-24">
-        <AnimatePresence mode="wait">
+        <>
           {!selectedAssignment ? (
             <motion.div
               key="overview"
@@ -210,7 +124,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <Tabs defaultValue="pending" className="w-full" onValueChange={setActiveTab}>
+              <Tabs value={activeTab} className="w-full" onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-2 mb-8 p-1 bg-white/50 backdrop-blur-xl border border-white/60 rounded-2xl shadow-sm">
                   <TabsTrigger value="pending" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-indigo-600 transition-all">
                     Due ({pendingAssignments.length})
@@ -221,7 +135,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                 </TabsList>
 
                 <TabsContent value="pending" className="space-y-4 outline-none">
-                  {pendingAssignments.length === 0 ? (
+                  {loading||checking||problem||error ? <p role="status">{problem||error||"Loading assignments…"}</p> : pendingAssignments.length === 0 ? (
                     <div className="text-center py-12 px-4 glass-card rounded-3xl">
                       <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                         <CheckCircle2 className="w-8 h-8 text-green-500" />
@@ -235,8 +149,8 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                         key={assignment.id}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, delay: index * 0.1 }}
-                        onClick={() => setSelectedAssignment(assignment)}
+                        transition={{ duration: 0.2, delay: Math.min(index,4) * 0.04 }}
+                        role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelectedAssignment(assignment)}}} onClick={() => setSelectedAssignment(assignment)}
                         className="group cursor-pointer"
                       >
                         <div className="relative overflow-hidden rounded-3xl bg-white/60 backdrop-blur-xl border border-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-300">
@@ -277,7 +191,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                       key={assignment.id}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: index * 0.1 }}
+                      transition={{ duration: 0.2, delay: Math.min(index,4) * 0.04 }}
                     >
                       <div className="relative overflow-hidden rounded-3xl bg-white/40 backdrop-blur-md border border-white/60 p-5 shadow-sm opacity-80">
                         <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-green-400" />
@@ -293,10 +207,11 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                               <CheckCircle2 className="w-4 h-4 text-green-500" />
                               Submitted: {assignment.submitted}
                             </div>
+                            {assignment.feedback&&<p className="mt-2 break-words text-sm font-semibold text-teal-800">{assignment.feedback}</p>}
                           </div>
                           <div className="text-right">
                             {assignment.grade !== "Pending" ? (
-                              <div className="inline-flex flex-col items-center justify-center bg-green-50 border border-green-200 text-green-700 w-12 h-12 rounded-xl">
+                              <div className="inline-flex flex-col items-center justify-center bg-green-50 border border-green-200 text-green-700 min-w-16 px-2 h-14 rounded-xl">
                                 <span className="text-[10px] uppercase font-bold opacity-70">Grade</span>
                                 <span className="font-extrabold text-lg leading-none">{assignment.grade}</span>
                               </div>
@@ -359,7 +274,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                 {/* Text Input */}
                 <div className="bg-white/70 backdrop-blur-xl border border-white rounded-3xl p-2 shadow-sm">
                   <Textarea 
-                    placeholder="Type your answer here..."
+                    maxLength={6000} placeholder="Type your answer here..."
                     className="min-h-[120px] bg-transparent border-0 shadow-none focus-visible:ring-0 resize-none text-slate-700 placeholder:text-slate-400 text-base p-4"
                     value={textSubmission}
                     onChange={(e) => setTextSubmission(e.target.value)}
@@ -380,7 +295,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                     ref={fileInputRef} 
                     className="hidden" 
                     onChange={handleFileSelect}
-                    accept="image/*,.pdf,.doc,.docx"
+                    accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx"
                   />
                   
                   {selectedFile ? (
@@ -410,7 +325,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                         onClick={() => fileInputRef.current?.click()}
                       >
                         <Camera className="w-6 h-6 text-indigo-500" />
-                        <span className="text-xs font-semibold text-slate-600 whitespace-normal text-center leading-tight">Take Photo or Upload Image</span>
+                        <span className="text-xs font-semibold text-slate-600 whitespace-normal text-center leading-tight">Image · 1 MB max</span>
                       </Button>
                       <Button 
                         variant="outline" 
@@ -418,7 +333,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
                         onClick={() => fileInputRef.current?.click()}
                       >
                         <Upload className="w-6 h-6 text-blue-500" />
-                        <span className="text-xs font-semibold text-slate-600 whitespace-normal text-center leading-tight">Upload Document (PDF/Doc)</span>
+                        <span className="text-xs font-semibold text-slate-600 whitespace-normal text-center leading-tight">PDF or Word · 1 MB max</span>
                       </Button>
                     </div>
                   )}
@@ -445,7 +360,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
               </div>
             </motion.div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </div>
   );

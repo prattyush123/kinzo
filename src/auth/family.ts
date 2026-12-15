@@ -3,7 +3,7 @@ import {accountStore,api,currentProfile,write,connectStudent} from "./account";
 import {open,seal} from "./crypto.mjs";
 type Room={room:string,key:string,name:string};
 export const familyRooms=():Room[]=>JSON.parse(accountStore.getItem("school-rooms")||"[]");
-const keyFor=(room:Room)=>crypto.subtle.importKey("raw",Uint8Array.from(atob(room.key),c=>c.charCodeAt(0)),"AES-GCM",false,["encrypt","decrypt"]);
+export const keyFor=(room:Room)=>crypto.subtle.importKey("raw",Uint8Array.from(atob(room.key),c=>c.charCodeAt(0)),"AES-GCM",false,["encrypt","decrypt"]);
 export async function joinFamily(input:string){
  if(!input.includes(".")){await connectStudent(input,"","");return familyRooms().at(-1)!.name}
  const [room,token,key]=input.trim().split(".");

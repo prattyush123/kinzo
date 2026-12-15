@@ -2,6 +2,8 @@ import { randomBytes,createHash } from 'node:crypto';
 const hash = secret => createHash('sha256').update(secret).digest('hex');
 export function schoolRoutes(db){
   db.exec(`CREATE TABLE IF NOT EXISTS school_members(room TEXT,owner TEXT,role TEXT,PRIMARY KEY(room,role));
+    CREATE TABLE IF NOT EXISTS coursework(room TEXT,task TEXT,submitted INTEGER,answer TEXT,attachment TEXT,PRIMARY KEY(room,task));
+    CREATE INDEX IF NOT EXISTS coursework_task ON coursework(task);
     CREATE TABLE IF NOT EXISTS family_sos(room TEXT PRIMARY KEY,id TEXT,data TEXT);
     CREATE TABLE IF NOT EXISTS learning_snapshots(room TEXT PRIMARY KEY,data TEXT,version INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS student_codes(owner TEXT PRIMARY KEY,lookup TEXT UNIQUE,room TEXT,envelope TEXT);
@@ -22,6 +24,19 @@ export function schoolRoutes(db){
       if(admin.owner!==owner)fail(409,'Student is already connected to another account for this role');
       return json(200,{envelope:student.envelope,name:student.displayName||student.handle,email:student.handle.includes('@')?student.handle:''});
     }
+    if(path==='/api/school/task-counts'){
+      if(role!=="admin")fail(403,"Administrator required");
+      const rows=db.prepare(`SELECT task,count(submitted) AS total FROM coursework c
+        JOIN school_members m ON m.room=c.room AND m.owner=? AND m.role='admin' GROUP BY task`).all(owner);
+      return json(200,Object.fromEntries(rows.map(r=>[r.task,r.total])));
+    }
+    if(path==='/api/school/submissions'){
+      if(role!=="admin")fail(403,"Administrator required");
+      const results=db.prepare(`SELECT c.room,c.submitted,c.answer FROM coursework c
+        JOIN school_members m ON m.room=c.room AND m.owner=? AND m.role='admin'
+        WHERE task=? AND submitted IS NOT NULL AND submitted>?`).all(owner,String(body.task),Number(body.after)||0);
+      return json(200,results);
+    }
     if(path==='/api/school/batch'){
       if(role!=='admin')fail(403,'Administrator required');
       const {entries}=body;
@@ -34,6 +49,10 @@ export function schoolRoutes(db){
           if(typeof entry?.room!=="string"||!member.get(owner,entry.room))fail(403,"Student is not linked");
           if(typeof entry.data!=="string"||entry.data.length>24000||!/^[A-Za-z0-9+/=]+$/.test(entry.data))fail(400,"Invalid entry");
           insert.run(entry.room,entry.data);
+          if(entry.task!==undefined){
+            if(typeof entry.task!=="string"||!/^[a-f0-9-]{36}$/.test(entry.task))fail(400,"Invalid assignment");
+            db.prepare("INSERT INTO coursework(room,task) VALUES(?,?)").run(entry.room,entry.task);
+          }
         }
         db.exec("COMMIT");
       }catch(error){db.exec("ROLLBACK");throw error}
@@ -62,6 +81,27 @@ export function schoolRoutes(db){
       return json(200,{});
     }
     if(!member)fail(403,'Student record access denied');
+    if(path==='/api/school/my-work'){
+      if(role!=="child")fail(403,"Student access required");
+      return json(200,db.prepare("SELECT task,submitted FROM coursework WHERE room=? AND submitted IS NOT NULL").all(room));
+    }
+    if(path==='/api/school/submit'){
+      if(role!=="child")fail(403,"Student access required");
+      const {task,answer,attachment=null}=body;
+      const valid=(v,max)=>typeof v==="string"&&v.length<=max&&/^[a-zA-Z0-9+/=]+$/.test(v);
+      if(!valid(answer,50000)||(attachment!==null&&!valid(attachment,1800000)))fail(400,"Invalid assignment or file size");
+      const submitted=Date.now();
+      const result=db.prepare("UPDATE coursework SET submitted=?,answer=?,attachment=? WHERE room=? AND task=? AND submitted IS NULL")
+        .run(submitted,answer,attachment,room,String(task));
+      if(!result.changes)fail(409,"Assignment unavailable or already submitted");
+      return json(200,{submitted});
+    }
+    if(path==='/api/school/attachment'){
+      if(role!=="admin")fail(403,"Administrator required");
+      const file=db.prepare("SELECT attachment FROM coursework WHERE room=? AND task=?").get(room,String(body.task));
+      if(!file?.attachment)fail(404,"No attachment");
+      return json(200,file);
+    }
     if(path==='/api/school/learning-write'){
       if(role!=='child')fail(403,'Student access required');
       if(typeof body.data!=='string'||body.data.length>1500000||!/^[A-Za-z0-9+/=]+$/.test(body.data))fail(400,'Invalid learning record');

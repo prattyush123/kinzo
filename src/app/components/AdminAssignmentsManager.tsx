@@ -1,5 +1,6 @@
-import {linkedStudents,publishSchoolRecord} from "./SchoolRecords";
-import { accountStore } from "../../auth/account";
+import {linkedStudents,publishSchoolRecord,publishBatch} from "./SchoolRecords";
+import {downloadWork,fetchWork} from "../../auth/coursework";
+import { accountStore,write,api } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -32,6 +33,7 @@ export interface AssignmentData {
   color: string;
   createdAt: string;
   submissions: AssignmentSubmission[];
+  recipients?:string[];
 }
 
 export function AdminAssignmentsManager({ students }: { students: any[] }) {
@@ -48,67 +50,54 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
   const [description, setDescription] = useState('');
   const [color, setColor] = useState('blue');
 
-  // Load from local storage
-  useEffect(() => {
-    const loadData = () => {
-      let saved = accountStore.getItem('kinzo_assignments');
-      if (!saved) {
-        // Initialize with default data
-        const defaultAssignments: AssignmentData[] = [
-          {
-            id: "assign-1",
-            title: "Newton's Laws Lab Report",
-            subject: "Physics",
-            due: "Tomorrow, 8:00 AM",
-            description: "Write down your observations from the pendulum experiment and calculate the gravitational constant.",
-            totalMarks: "50",
-            color: "indigo",
-            createdAt: new Date().toISOString(),
-            submissions: []
-          },
-          {
-            id: "assign-2",
-            title: "History Essay on WW2",
-            subject: "History",
-            due: "Last week",
-            description: "Write a 500 word essay on the causes of World War 2.",
-            totalMarks: "100",
-            color: "orange",
-            createdAt: new Date().toISOString(),
-            submissions: [
-              {
-                studentId: "STD-1042",
-                studentName: "David Smith",
-                submittedAt: "Yesterday, 4:30 PM",
-                textSubmission: "World War II, also known as the Second World War, was a global conflict that lasted from 1939 to 1945. The vast majority of the world's countries fought...",
-                fileName: "history_essay.pdf",
-                mark: "95",
-                feedback: "Excellent historical analysis!"
-              }
-            ]
-          }
-        ];
-        accountStore.setItem('kinzo_assignments', JSON.stringify(defaultAssignments));
-        saved = JSON.stringify(defaultAssignments);
-      }
-      
-      if (saved) {
-        setAssignments(JSON.parse(saved));
-      }
-    };
-    loadData();
-    window.addEventListener('storage', loadData);
-    return () => window.removeEventListener('storage', loadData);
-  }, []);
+  const [saving,setSaving]=useState(false);
+  const [syncError,setSyncError]=useState(false);
+  const [counts,setCounts]=useState<Record<string,number>>({});
+  useEffect(()=>{
+    if(activeView!=="manage"||selectedAssignment)return;
+    let live=true,timer:number;
+    async function load(){
+      try{
+        const next=await api("school/task-counts",{});
+        if(live){setCounts(next);setSyncError(false)}
+      }catch{if(live)setSyncError(true)}
+      finally{if(live)timer=window.setTimeout(load,2500)}
+    }
+    load();
+    return ()=>{live=false;clearTimeout(timer)};
+  },[activeView,selectedAssignment?.id]);
+  const audience=students.filter(s=>!selectedAssignment?.recipients||selectedAssignment.recipients.includes(s.id));
+  useEffect(()=>{setAssignments(JSON.parse(accountStore.getItem("kinzo_assignments")||"[]"))},[]);
+  useEffect(()=>{
+    if(!selectedAssignment?.recipients)return;
+    const task=selectedAssignment.id;
+    let live=true,after=0,timer:number;
+    async function update(){
+      try{
+        const incoming=await fetchWork(task,after);
+        if(!live)return;
+        setSyncError(false);
+        if(incoming.length){
+          after=Math.max(...incoming.map(r=>r.timestamp));
+          const merge=(a:AssignmentData)=>a.id!==task?a:{...a,submissions:[...a.submissions,...incoming.filter(r=>!a.submissions.some(s=>s.studentId===r.studentId))]};
+          setSelectedAssignment(a=>a?merge(a):a);
+          setAssignments(list=>list.map(merge));
+        }
+      }catch{if(live)setSyncError(true)}
+      finally{if(live)timer=window.setTimeout(update,1800)}
+    }
+    update();
+    return ()=>{live=false;clearTimeout(timer)};
+  },[selectedAssignment?.id]);
 
   const handleCreateAssignment = async () => {
-    if (!title || !dueDate || !description || !totalMarks) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
-
+    if (!title.trim()||!dueDate||!dueTime||!description.trim()||!Number.isFinite(+totalMarks)||+totalMarks<=0)
+      return toast.error("Enter a title, instructions, deadline and positive total.");
+    if(new Date(dueDate+"T"+dueTime).getTime()<=Date.now())return toast.error("Choose a future deadline.");
+    const rooms=linkedStudents().filter(r=>!r.demoId);
+    if(!rooms.length)return toast.error("Link a student before publishing.");
     const newAssignment: AssignmentData = {
-      id: `assign-${Date.now()}`,
+      id:crypto.randomUUID(),recipients:rooms.map(r=>r.room),
       title,
       subject,
       due: `${dueDate}, ${dueTime}`,
@@ -119,18 +108,18 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
       submissions: []
     };
 
-    try {
-      const rooms=linkedStudents();
-      if(!rooms.length)throw Error("Link a student first");
-      await Promise.all(rooms.map(r=>publishSchoolRecord(r.room,"Assignment",title,subject+" · "+description+" · Due "+newAssignment.due)));
-    } catch {toast.error("Assignment could not be published");return}
-    const updated = [newAssignment, ...assignments];
-    setAssignments(updated);
-    accountStore.setItem('kinzo_assignments', JSON.stringify(updated));
-    
-    // Broadcast notification (simulated via toast)
-    toast.success('Assignment created & dispatched to Student ERP!');
-    
+    setSaving(true);
+    try{
+      const task=newAssignment.id;
+      await publishBatch(rooms.map(r=>({id:r.room,task,category:"Assignment",title,
+        details:subject+" · "+description+" · Due "+newAssignment.due,
+        extra:{taskId:task,subject,description,due:newAssignment.due,totalMarks,color}})));
+      const updated=[newAssignment,...assignments];
+      setAssignments(updated);
+      await write("kinzo_assignments",JSON.stringify(updated));
+      toast.success("Published to "+rooms.length+" student records.");
+    }catch(e){toast.error(e instanceof Error?e.message:"Could not save assignment");return}
+    finally{setSaving(false)}
     // Reset form
     setTitle('');
     setDescription('');
@@ -138,7 +127,15 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
     setActiveView('manage');
   };
 
-  const handleMarkSubmission = (assignmentId: string, studentId: string, mark: string, feedback: string) => {
+  const handleMarkSubmission = async (assignmentId: string, studentId: string, mark: string, feedback: string) => {
+    const task=selectedAssignment;
+    if(!task||!mark.trim()||!Number.isFinite(+mark)||+mark<0||+mark>+task.totalMarks)return toast.error("Enter a score within the assignment total.");
+    if(task.recipients){
+      try{
+        await publishSchoolRecord(studentId,"Marks",task.subject,mark+" / "+task.totalMarks+" · "+task.title+" "+feedback,
+          {score:+mark,maxScore:+task.totalMarks,assessmentType:task.title,taskId:task.id,feedback});
+      }catch{return toast.error("Grade not published. Please retry.")}
+    }
     const updated = assignments.map(a => {
       if (a.id === assignmentId) {
         return {
@@ -159,7 +156,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
     if (selectedAssignment?.id === assignmentId) {
       setSelectedAssignment(updated.find(a => a.id === assignmentId) || null);
     }
-    toast.success(`Mark sent to student's ERP successfully!`);
+    toast.success(task.recipients?'Grade published':'Practice grade saved locally');
   };
 
   const colorMap: Record<string, string> = {
@@ -238,7 +235,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Assignment Title</label>
-                      <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Newton's Laws Essay" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
+                      <Input maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Newton's Laws Essay" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Subject</label>
@@ -293,7 +290,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-slate-700">Detailed Description & Instructions</label>
                     <Textarea 
-                      value={description} 
+                      maxLength={2000} value={description}
                       onChange={(e) => setDescription(e.target.value)} 
                       rows={5} 
                       placeholder="Enter detailed assignment instructions..." 
@@ -303,7 +300,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
 
                   <div className="pt-4 flex justify-end gap-3">
                     <Button variant="outline" className="rounded-xl px-6" onClick={() => setActiveView('manage')}>Cancel</Button>
-                    <Button className="rounded-xl px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2" onClick={handleCreateAssignment}>
+                    <p className="text-sm text-slate-600">All non-demo student records</p><Button className="rounded-xl px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2" disabled={saving} onClick={handleCreateAssignment}>
                       <Send className="w-4 h-4" /> Send to Student ERP
                     </Button>
                   </div>
@@ -347,7 +344,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                           <div className="w-10 h-10 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center"><Clock className="w-5 h-5"/></div>
                           <span className="font-bold text-slate-700">Pending</span>
                         </div>
-                        <span className="text-xl font-black text-amber-600">{Math.max(0, students.length - selectedAssignment.submissions.length)}</span>
+                        <span className="text-xl font-black text-amber-600">{Math.max(0, audience.length - selectedAssignment.submissions.length)}</span>
                       </div>
                     </div>
                   </div>
@@ -362,11 +359,11 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                 <div className="lg:col-span-2 space-y-4">
                   <h4 className="font-bold text-slate-800 text-lg flex items-center justify-between">
                     Student Submissions
-                    <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">{students.length} Total</span>
+                    <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">{audience.length} Total</span>
                   </h4>
                   
                   <div className="space-y-4">
-                    {students.map((student) => {
+                    {syncError&&<p role="alert">Could not refresh submissions. Retrying…</p>}{audience.map((student) => {
                       const submission = selectedAssignment.submissions.find(s => s.studentId === student.id);
                       return (
                         <div key={student.id} className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all">
@@ -410,7 +407,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                                     <div className="flex items-center gap-3 bg-indigo-50 p-3 rounded-xl border border-indigo-100 text-indigo-700 text-sm font-medium">
                                       <FileDigit className="w-5 h-5" />
                                       {submission.fileName}
-                                      <button className="ml-auto p-1.5 hover:bg-indigo-200 rounded-full transition"><Download className="w-4 h-4"/></button>
+                                      <button aria-label="Download submission" onClick={()=>downloadWork(selectedAssignment.id,student.id,submission.fileName!).catch(()=>toast.error("Download unavailable"))} className="ml-auto p-1.5 hover:bg-indigo-200 rounded-full transition"><Download className="w-4 h-4"/></button>
                                     </div>
                                   )}
                                   
@@ -426,11 +423,11 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                                       <div className="flex gap-4 mb-3">
                                         <div className="flex-1">
                                           <label className="text-xs font-bold text-slate-700 block mb-1">Marks (out of {selectedAssignment.totalMarks})</label>
-                                          <Input name="mark" defaultValue={submission.mark} placeholder={`e.g. ${selectedAssignment.totalMarks}`} className="bg-white rounded-xl h-9 text-sm" required />
+                                          <Input type="number" min="0" max={selectedAssignment.totalMarks} step="any" name="mark" defaultValue={submission.mark} placeholder={`e.g. ${selectedAssignment.totalMarks}`} className="bg-white rounded-xl h-9 text-sm" required />
                                         </div>
                                         <div className="flex-[2]">
                                           <label className="text-xs font-bold text-slate-700 block mb-1">Feedback (Optional)</label>
-                                          <Input name="feedback" defaultValue={submission.feedback} placeholder="Great work!" className="bg-white rounded-xl h-9 text-sm" />
+                                          <Input maxLength={1000} name="feedback" defaultValue={submission.feedback} placeholder="Great work!" className="bg-white rounded-xl h-9 text-sm" />
                                         </div>
                                       </div>
                                       <Button type="submit" size="sm" className="w-full bg-indigo-600 hover:bg-indigo-700 rounded-xl font-bold">
@@ -474,13 +471,13 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {assignments.map(assignment => {
-                    const submittedCount = assignment.submissions.length;
-                    const completionRate = Math.round((submittedCount / Math.max(1, students.length)) * 100);
+                    const submittedCount = counts[assignment.id]??assignment.submissions.length;
+                    const completionRate = Math.round((submittedCount / Math.max(1, assignment.recipients?.length??students.length)) * 100);
                     
                     return (
                       <div 
                         key={assignment.id}
-                        onClick={() => setSelectedAssignment(assignment)}
+                        role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelectedAssignment(assignment)}}} onClick={() => setSelectedAssignment(assignment)}
                         className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all cursor-pointer group relative overflow-hidden"
                       >
                         <div className={`absolute top-0 left-0 w-full h-1.5 ${colorMap[assignment.color] || 'bg-indigo-500'}`} />
@@ -490,7 +487,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                           </span>
                           <span className="text-xs font-bold text-slate-400">{new Date(assignment.createdAt).toLocaleDateString()}</span>
                         </div>
-                        <h4 className="font-bold text-slate-800 text-lg mb-2 group-hover:text-indigo-600 transition-colors line-clamp-1">{assignment.title}</h4>
+                        <h4 className="font-bold text-slate-800 text-lg mb-2 group-hover:text-indigo-600 transition-colors line-clamp-1">{assignment.title}{assignment.id.startsWith("exhibition-task-")?" · Demo":""}</h4>
                         <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-6">
                           <Clock className="w-3.5 h-3.5" /> Due: {assignment.due}
                         </div>
@@ -498,7 +495,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                         <div className="space-y-3">
                           <div className="flex justify-between items-end text-sm">
                             <span className="font-medium text-slate-600">Completion</span>
-                            <span className="font-black text-slate-800">{submittedCount}/{students.length}</span>
+                            <span className="font-black text-slate-800">{submittedCount}/{assignment.recipients?.length??students.length}</span>
                           </div>
                           <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                             <div 

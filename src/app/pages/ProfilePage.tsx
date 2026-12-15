@@ -4,9 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { BottomNavbar } from '../components/BottomNavbar';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { projectId, publicAnonKey } from "../utils/supabase/info";
 
-import { supabase } from '../utils/supabase/client';
 
 interface ProfilePageProps {
   onTabChange: (tab: string) => void;
@@ -31,54 +29,7 @@ const itemVariants = {
 export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: ProfilePageProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
-  const [inviteCode, setInviteCode] = useState("");
-  const [isLinked, setIsLinked] = useState(false);
-  
-  useEffect(() => {
-    const fetchProfileData = async () => {
-      try {
-        const storedUser = accountStore.getItem("kinzo_current_user");
-        if (!storedUser) return;
-        const user = JSON.parse(storedUser);
-        if (!user.id) return;
-        
-        // Fetch unique code from profile
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('unique_code')
-          .eq('id', user.id)
-          .single();
-
-        if (profile?.unique_code) {
-          setInviteCode(profile.unique_code);
-        } else {
-          // If no code exists (older user), generate one and update
-          const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-          let code = '';
-          for (let i = 0; i < 8; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-          
-          await supabase.from('profiles').update({ unique_code: code }).eq('id', user.id);
-          setInviteCode(code);
-        }
-
-        // Check if linked to admin
-        const { data: link } = await supabase
-          .from('school_student_connections')
-          .select('id')
-          .eq('student_id', user.id)
-          .single();
-
-        if (link) {
-          setIsLinked(true);
-        }
-
-      } catch (err) {
-        console.log("Using default profile data");
-      }
-    };
-    fetchProfileData();
-  }, []);
-
+  const inviteCode=accountStore.getItem("student-code")||"";
   const copyCode = () => {
     if (inviteCode) {
       try {
@@ -243,22 +194,11 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                 <div className="bg-[#88CFA3]/10 p-1.5 rounded-xl">
                   <LinkIcon className="w-5 h-5 text-[#88CFA3]" />
                 </div>
-                Parent Connection
+                School Connection
               </h3>
               
-              {isLinked ? (
-                <div className="bg-green-50/50 border border-green-100 rounded-2xl p-4 flex items-center gap-4">
-                  <div className="bg-green-100 p-2 rounded-full">
-                    <CheckCircle2 className="w-6 h-6 text-green-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-800">Connected to Parent</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Your progress and safety alerts are being shared securely.</p>
-                  </div>
-                </div>
-              ) : (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-500 font-medium">Ask your parent to enter this code in their app to link your accounts.</p>
+                  <p className="text-sm text-slate-500 font-medium">Share this code with your parent or teacher to connect your school record.</p>
                   <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Invite Code</p>
@@ -272,7 +212,7 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                     </button>
                   </div>
                 </div>
-              )}
+
             </div>
           </motion.div>
 

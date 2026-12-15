@@ -1,12 +1,11 @@
-import {SchoolRecords,linkedStudents,publishSchoolRecord} from "../components/SchoolRecords";
+import {parseMarks} from "../data/academic.mjs";
+import {SchoolRecords,linkedStudents,publishBatch,publishSchoolRecord} from "../components/SchoolRecords";
 import {currentProfile} from "../../auth/account";
 import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { Users, Calendar, FileText, Megaphone, ShieldAlert, BarChart3, Upload, MessageSquare, Menu, X, LogOut, Bell, Search, GraduationCap, Server, Plus, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Toaster, toast } from 'sonner';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { supabase } from '../utils/supabase/client';
 import { AdminAttendanceManager } from '../components/AdminAttendanceManager';
 import { AdminStudentConnector } from '../components/AdminStudentConnector';
 import { AdminAssignmentsManager } from '../components/AdminAssignmentsManager';
@@ -30,48 +29,14 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
   const schoolId = `school_${adminId}`;
   
   // App-wide admin state
-  const roster=()=>linkedStudents().map(r=>({id:r.room,name:r.name,class:"",contact:"",email:""}));
+  const roster=()=>linkedStudents().map(r=>({id:r.room,name:r.name+(r.demoId?" · Demo":""),class:r.classSection||"",contact:"",email:""}));
   const [students,setStudents]=useState(roster);
   useEffect(()=>{const update=()=>setStudents(roster());window.addEventListener("kinzo-roster",update);return()=>window.removeEventListener("kinzo-roster",update)},[]);
 
   
-  const [showServerModal, setShowServerModal] = useState(false);
-  const [serverIds, setServerIds] = useState<string[]>(['STD-1042']);
-  const [newServerId, setNewServerId] = useState('');
-
   // Modals for Quick Actions
   const [activeModal, setActiveModal] = useState<'none' | 'upload' | 'broadcast' | 'discipline' | 'smart-plan'>('none');
 
-  useEffect(() => {
-    const loaded = accountStore.getItem('kinzo_admin_servers');
-    if (loaded) {
-      setServerIds(JSON.parse(loaded));
-    }
-  }, []);
-
-  const addServer = () => {
-    if (!newServerId.trim()) return;
-    if (serverIds.length >= 4) {
-      toast.error('Maximum 4 servers (student IDs) can be connected at once.');
-      return;
-    }
-    if (serverIds.includes(newServerId)) {
-      toast.error('Server ID already connected.');
-      return;
-    }
-    const updated = [...serverIds, newServerId];
-    setServerIds(updated);
-    accountStore.setItem('kinzo_admin_servers', JSON.stringify(updated));
-    setNewServerId('');
-    toast.success(`Connected to student server: ${newServerId}`);
-  };
-
-  const removeServer = (id: string) => {
-    const updated = serverIds.filter(s => s !== id);
-    setServerIds(updated);
-    accountStore.setItem('kinzo_admin_servers', JSON.stringify(updated));
-  };
-  
   const menuItems = [
     { id: 'overview', label: 'Dashboard Overview', icon: BarChart3 },
     { id: 'analytics', label: 'Platform Analytics', icon: BarChart3, isExternal: true, action: onNavigateToAnalytics },
@@ -169,11 +134,11 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
           </div>
           <div className="flex items-center gap-4">
             <button 
-              onClick={() => setShowServerModal(true)}
+              onClick={() => setActiveTab('students')}
               className="hidden md:flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-full text-sm font-bold text-slate-700 transition"
             >
               <Server className="w-4 h-4 text-indigo-500" />
-              Connected Servers ({serverIds.length}/4)
+              Student records ({students.length})
             </button>
             <div className="hidden md:flex relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -203,49 +168,6 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
           </div>
         </div>
       </main>
-
-      {/* Connectivity Modal */}
-      <AnimatePresence>
-        {showServerModal && (
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4"
-          >
-            <motion.div 
-              initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
-              className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl"
-            >
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="font-bold text-lg flex items-center gap-2 text-slate-800">
-                  <Server className="w-5 h-5 text-indigo-500" /> Student Servers Connect
-                </h3>
-                <button onClick={() => setShowServerModal(false)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5"/></button>
-              </div>
-              <div className="mb-4">
-                <p className="text-sm text-slate-500 mb-4">You can connect to up to 4 different student IDs to simulate multiple student servers synchronizing to this admin dashboard.</p>
-                <div className="flex gap-2">
-                  <input 
-                    type="text" 
-                    value={newServerId} 
-                    onChange={e => setNewServerId(e.target.value)}
-                    placeholder="Enter Student ID (e.g. STD-1045)"
-                    className="flex-1 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                  />
-                  <button onClick={addServer} className="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-indigo-700 transition">Add</button>
-                </div>
-              </div>
-              <div className="space-y-2">
-                {serverIds.map(id => (
-                  <div key={id} className="flex justify-between items-center bg-slate-50 border border-slate-100 p-3 rounded-xl">
-                    <span className="font-bold text-slate-700 flex items-center gap-2"><div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div> {id}</span>
-                    <button onClick={() => removeServer(id)} className="text-rose-500 hover:bg-rose-50 px-3 py-1 rounded-lg text-sm font-bold transition">Disconnect</button>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Global Action Modals */}
       <AnimatePresence>
@@ -303,31 +225,7 @@ function DisciplineReportForm({ students, onClose }: { students: any[], onClose:
     }
     setIsSubmitting(true);
     try {
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'get', key: `erp_discipline_${studentId}` })
-      });
-      const data = await res.json();
-      const existing = data.value && Array.isArray(data.value) ? data.value : [];
-      
-      const newReport = { id: `disc-${Date.now()}`, type: incidentType, description: desc, date: new Date().toISOString().split('T')[0] };
-      
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'set', key: `erp_discipline_${studentId}`, value: [newReport, ...existing] })
-      });
-      
-      // Also broadcast alert to parent
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/notifications/push`, {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ 
-          childId: studentId,
-          notification: {
-            type: 'warning', title: 'New Discipline Report', desc: `${incidentType} issue logged. Please check ERP.`, iconName: 'ShieldAlert', color: 'text-rose-500', bg: 'bg-rose-50'
-          }
-        })
-      });
-
+      await publishSchoolRecord(studentId,"Discipline",incidentType,desc);
       toast.success('Discipline report securely filed to Parent & Child ERP.');
       onClose();
     } catch(e) { toast.error('Failed to file report'); }
@@ -389,10 +287,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
     setIsGenerating(true);
     try {
       for (const id of Array.from(selectedIds)) {
-        await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-          body: JSON.stringify({ action: 'set', key: `erp_smart_plan_${id}`, value: generatedPlan })
-        });
+        await publishSchoolRecord(id,"Study plan",generatedPlan.title,generatedPlan.schedule.map(item=>item.day+": "+item.task).join("\n"));
       }
       toast.success('Smart Plans successfully dispatched to Student AI portals!');
       onClose();
@@ -463,6 +358,10 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
 
 // Sub-components for each tab
 function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
+  const roster=linkedStudents();
+  const demo=roster.filter(r=>r.demoId).length;
+  const tasks=JSON.parse(accountStore.getItem("kinzo_assignments")||"[]");
+  const samples=tasks.filter((t:any)=>t.id.startsWith("exhibition-task-")).length;
   const [selectedGrade, setSelectedGrade] = useState('Grade 10');
   
   const performanceData: any = {
@@ -477,10 +376,10 @@ function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Students', value: '1,248', trend: '+12 this week', color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'Average Attendance', value: '94.2%', trend: '+2.1% from last month', color: 'text-emerald-600', bg: 'bg-emerald-50' },
-          { label: 'Pending Assignments', value: '45', trend: 'Needs review', color: 'text-amber-600', bg: 'bg-amber-50' },
-          { label: 'Active SOS Alerts', value: '0', trend: 'All clear', color: 'text-rose-600', bg: 'bg-rose-50' }
+          {label:"Student records",value:roster.length-demo,trend:"Excludes demo roster",color:"text-blue-700"},
+          {label:"Demo students",value:demo,trend:"Practice records",color:"text-teal-700"},
+          {label:"Assignments",value:tasks.length-samples,trend:"Created by you",color:"text-indigo-700"},
+          {label:"Demo assignments",value:samples,trend:"Practice coursework",color:"text-amber-700"}
         ].map((stat, i) => (
           <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
             <span className="text-slate-500 font-semibold text-sm">{stat.label}</span>
@@ -493,7 +392,7 @@ function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-slate-800 text-lg">Predictive Performance AI (School Level)</h3>
+            <h3 className="font-bold text-slate-800 text-lg">Performance preview · Sample data</h3>
             <select value={selectedGrade} onChange={e => setSelectedGrade(e.target.value)} className="text-sm border-slate-200 rounded-lg text-slate-600 font-medium">
               <option>Grade 10</option>
               <option>Grade 9</option>
@@ -547,286 +446,6 @@ function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
   );
 }
 
-function AdminStudents({ students, setStudents, onAction }: { students: any[], setStudents: any, onAction: (action: any) => void }) {
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [isLinking, setIsLinking] = useState(false);
-  const [isAdding, setIsAdding] = useState(false);
-  const [parentEmail, setParentEmail] = useState('');
-  const [filterClass, setFilterClass] = useState('All Classes');
-  
-  const [newStudent, setNewStudent] = useState({ name: '', id: `STD-${Math.floor(Math.random()*9000)+1000}`, class: '10-A', contact: '', email: '' });
-
-  const filteredStudents = filterClass === 'All Classes' ? students : students.filter(s => s.class === filterClass);
-
-  const toggleSelect = (id: string) => {
-    const newSet = new Set(selectedIds);
-    if (newSet.has(id)) newSet.delete(id);
-    else newSet.add(id);
-    setSelectedIds(newSet);
-  };
-
-  const handleLink = async () => {
-    if (selectedIds.size === 0 || !parentEmail) {
-      toast.error('Select students and provide a parent email.');
-      return;
-    }
-    
-    setIsLinking(true);
-    try {
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'set', key: `admin_link_${parentEmail}`, value: Array.from(selectedIds) })
-      });
-      
-      toast.success(`Successfully linked ${selectedIds.size} student(s) to ${parentEmail}`);
-      setParentEmail('');
-      setSelectedIds(new Set());
-      setIsLinking(false);
-    } catch (e) {
-      toast.error('Error linking students');
-      setIsLinking(false);
-    }
-  };
-
-  const handleAddStudent = () => {
-    if(!newStudent.name || !newStudent.id) return toast.error('Name and ID required');
-    setStudents([...students, newStudent]);
-    toast.success('Student added successfully');
-    setIsAdding(false);
-    setNewStudent({ name: '', id: `STD-${Math.floor(Math.random()*9000)+1000}`, class: '10-A', contact: '', email: '' });
-  };
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-      <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-        <div>
-          <h3 className="text-lg font-bold text-slate-800">Student Database</h3>
-          <p className="text-sm text-slate-500 font-medium">Manage and filter student profiles</p>
-        </div>
-        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
-          {selectedIds.size > 0 && (
-            <>
-              <button 
-                onClick={() => setIsLinking(true)}
-                className="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-4 py-2 rounded-lg font-bold text-sm transition-colors"
-              >
-                Link Parent ({selectedIds.size})
-              </button>
-              <button 
-                onClick={() => onAction('smart-plan')}
-                className="bg-emerald-100 text-emerald-700 hover:bg-emerald-200 px-4 py-2 rounded-lg font-bold text-sm transition-colors flex items-center gap-2"
-              >
-                <Search className="w-4 h-4"/> AI Plan ({selectedIds.size})
-              </button>
-            </>
-          )}
-          <select value={filterClass} onChange={e => setFilterClass(e.target.value)} className="border border-slate-200 rounded-lg text-sm font-medium text-slate-600 px-3 py-2 flex-1 sm:flex-none outline-none">
-            <option>All Classes</option>
-            <option>10-A</option>
-            <option>10-B</option>
-            <option>9-A</option>
-            <option>9-B</option>
-          </select>
-          <button onClick={() => setIsAdding(!isAdding)} className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg font-bold text-sm transition-colors flex items-center gap-2 shadow-md">
-            <Plus className="w-4 h-4" /> Add
-          </button>
-        </div>
-      </div>
-
-      <AnimatePresence>
-        {isAdding && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="bg-slate-50 border-b border-slate-100 p-6 overflow-hidden">
-            <h4 className="font-bold text-slate-800 mb-4">Add New Student</h4>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-              <input type="text" placeholder="Full Name" value={newStudent.name} onChange={e => setNewStudent({...newStudent, name: e.target.value})} className="col-span-2 md:col-span-1 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:ring-2 outline-none"/>
-              <input type="text" placeholder="Student ID" value={newStudent.id} onChange={e => setNewStudent({...newStudent, id: e.target.value})} className="border border-slate-200 rounded-xl px-4 py-2 text-sm focus:ring-2 outline-none"/>
-              <select value={newStudent.class} onChange={e => setNewStudent({...newStudent, class: e.target.value})} className="border border-slate-200 rounded-xl px-4 py-2 text-sm focus:ring-2 outline-none">
-                <option>10-A</option><option>10-B</option><option>9-A</option><option>9-B</option>
-              </select>
-              <input type="text" placeholder="Parent Contact" value={newStudent.contact} onChange={e => setNewStudent({...newStudent, contact: e.target.value})} className="border border-slate-200 rounded-xl px-4 py-2 text-sm focus:ring-2 outline-none"/>
-              <input type="email" placeholder="Parent Email" value={newStudent.email} onChange={e => setNewStudent({...newStudent, email: e.target.value})} className="border border-slate-200 rounded-xl px-4 py-2 text-sm focus:ring-2 outline-none"/>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={handleAddStudent} className="bg-indigo-600 text-white font-bold px-6 py-2 rounded-lg hover:bg-indigo-700 transition">Save Student</button>
-              <button onClick={() => setIsAdding(false)} className="bg-white border border-slate-200 text-slate-600 font-bold px-4 py-2 rounded-lg hover:bg-slate-50 transition">Cancel</button>
-            </div>
-          </motion.div>
-        )}
-
-        {isLinking && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="bg-indigo-50/50 border-b border-indigo-100 p-6 overflow-hidden">
-            <h4 className="font-bold text-indigo-900 mb-2">Link Students to Parent</h4>
-            <p className="text-sm text-indigo-700 mb-4">You are linking {selectedIds.size} student(s) to a parent account. Enter the parent's Kinzo registered email.</p>
-            <div className="flex gap-3 max-w-md">
-              <input type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} placeholder="parent@example.com" className="flex-1 border border-indigo-200 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"/>
-              <button onClick={handleLink} className="bg-indigo-600 text-white font-bold px-6 py-2 rounded-lg hover:bg-indigo-700 transition">Confirm Link</button>
-              <button onClick={() => setIsLinking(false)} className="bg-white border border-slate-200 text-slate-600 font-bold px-4 py-2 rounded-lg hover:bg-slate-50 transition">Cancel</button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold text-xs">
-            <tr>
-              <th className="px-6 py-4 w-10">
-                <input type="checkbox" className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onChange={(e) => { if (e.target.checked) setSelectedIds(new Set(filteredStudents.map(s => s.id))); else setSelectedIds(new Set()); }} checked={selectedIds.size === filteredStudents.length && filteredStudents.length > 0} />
-              </th>
-              <th className="px-6 py-4">Student Name</th>
-              <th className="px-6 py-4">ID / Roll No.</th>
-              <th className="px-6 py-4">Class</th>
-              <th className="px-6 py-4">Parent Contact</th>
-              <th className="px-6 py-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-            {filteredStudents.map((s, i) => (
-              <tr key={i} className={`transition-colors ${selectedIds.has(s.id) ? 'bg-indigo-50/30' : 'hover:bg-slate-50'}`}>
-                <td className="px-6 py-4">
-                  <input type="checkbox" className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked={selectedIds.has(s.id)} onChange={() => toggleSelect(s.id)} />
-                </td>
-                <td className="px-6 py-4 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600">{s.name.charAt(0)}</div>
-                  <span className="font-bold text-slate-800">{s.name}</span>
-                </td>
-                <td className="px-6 py-4 text-slate-500">{s.id}</td>
-                <td className="px-6 py-4"><span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-md font-bold text-xs">{s.class}</span></td>
-                <td className="px-6 py-4 text-slate-500">
-                  <div>{s.contact}</div>
-                  <div className="text-xs text-slate-400">{s.email}</div>
-                </td>
-                <td className="px-6 py-4 text-right">
-                  <button className="text-indigo-600 hover:text-indigo-800 font-bold px-3 py-1">Edit</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function AdminAttendance({ students }: { students: any[] }) {
-  const [attendance, setAttendance] = useState<Record<string, 'present' | 'absent' | 'late'>>({});
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-
-  const handleStatus = (id: string, status: 'present' | 'absent' | 'late') => {
-    setAttendance(prev => ({ ...prev, [id]: status }));
-  };
-
-  const handleSave = async () => {
-    try {
-      // Create new attendance records
-      const newRecords = Object.entries(attendance).map(([studentId, status]) => ({
-        id: `att-${studentId}-${date}`,
-        studentId,
-        date,
-        status: status === 'late' ? 'present' : status, // Simplified for ERP
-        remarks: status === 'late' ? 'Arrived late' : ''
-      }));
-
-      // Fetch existing
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'get', key: 'erp_attendance' })
-      });
-      const data = await res.json();
-      const existing = data.value && Array.isArray(data.value) ? data.value : [];
-      
-      // Merge
-      const merged = [...newRecords, ...existing.filter((e: any) => !newRecords.find(n => n.id === e.id))];
-
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'set', key: 'erp_attendance', value: merged })
-      });
-
-      // Send push notification
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/notifications/push`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({
-          childId: "ALL",
-          notification: {
-            type: 'system',
-            title: 'Attendance Updated',
-            desc: `Attendance has been marked for ${date}`,
-            iconName: 'Calendar',
-            color: 'text-indigo-500',
-            bg: 'bg-indigo-50'
-          }
-        })
-      });
-
-      toast.success('Attendance saved and synced to Parent/Child devices in real-time!');
-    } catch (e) {
-      toast.error('Failed to save attendance');
-      console.log("Attendance save failed");
-    }
-  };
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-6">
-       <div className="flex justify-between items-center mb-6">
-        <div>
-          <h3 className="text-lg font-bold text-slate-800">Daily Attendance</h3>
-          <p className="text-sm text-slate-500 font-medium">Date: {new Date(date).toLocaleDateString()}</p>
-        </div>
-        <div className="flex gap-3">
-          <input 
-            type="date" 
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="border border-slate-200 rounded-lg text-sm font-medium text-slate-600 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500" 
-          />
-          <select className="border border-slate-200 rounded-lg text-sm font-medium text-slate-600 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
-            <option>Grade 10-A</option>
-            <option>Grade 10-B</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        {students.map((student, i) => {
-          const status = attendance[student.id];
-          return (
-            <div key={i} className="flex items-center justify-between p-4 border border-slate-100 rounded-xl hover:shadow-sm transition-all">
-              <div>
-                <span className="font-bold text-slate-800 block">{student.name}</span>
-                <span className="text-xs text-slate-500 font-bold">{student.id}</span>
-              </div>
-              <div className="flex gap-2 bg-slate-100 p-1 rounded-lg">
-                <button 
-                  onClick={() => handleStatus(student.id, 'present')}
-                  className={`px-4 py-1.5 rounded-md text-sm font-bold shadow-sm transition-colors ${status === 'present' ? 'bg-white text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
-                >Present</button>
-                <button 
-                  onClick={() => handleStatus(student.id, 'absent')}
-                  className={`px-4 py-1.5 rounded-md text-sm font-bold shadow-sm transition-colors ${status === 'absent' ? 'bg-white text-rose-600' : 'text-slate-500 hover:text-slate-700'}`}
-                >Absent</button>
-                <button 
-                  onClick={() => handleStatus(student.id, 'late')}
-                  className={`px-4 py-1.5 rounded-md text-sm font-bold shadow-sm transition-colors ${status === 'late' ? 'bg-white text-amber-600' : 'text-slate-500 hover:text-slate-700'}`}
-                >Late</button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      
-      <div className="mt-8 flex justify-end">
-        <button 
-          onClick={handleSave}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-bold shadow-md transition-colors"
-        >
-          Save & Notify Parents
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function AdminResults({ students, isModal }: { students: any[], isModal?: boolean }) {
   const [isUploading, setIsUploading] = useState(false);
   const [entryMode, setEntryMode] = useState<'upload' | 'manual'>('manual');
@@ -836,37 +455,25 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
   const [subject, setSubject] = useState('Mathematics');
   const [marks, setMarks] = useState<Record<string, string>>({});
   
+  const [saving,setSaving]=useState(false);
   const handleManualSave = async () => {
+    const entered=Object.entries(marks).filter(([,value])=>value.trim());
+    if(!entered.length)return toast.error("Enter at least one score.");
+    if(entered.some(([,v])=>!Number.isFinite(Number(v))||+v<0||+v>100))
+      return toast.error("Scores must be between 0 and 100.");
+    setSaving(true);
     try {
-      const newResults = Object.entries(marks).map(([studentId, scoreStr]) => {
-        const score = parseFloat(scoreStr);
-        if (isNaN(score)) return null;
-        return {
-          id: `ac-${subject}-${examType}-${Date.now()}-${studentId}`,
-          studentId,
-          subject,
-          assessmentType: examType,
-          score,
-          maxScore: 100,
-          date: new Date().toISOString().split('T')[0]
-        };
-      }).filter(Boolean);
-
-      if (newResults.length === 0) {
-        toast.error('Please enter valid marks for at least one student.');
-        return;
-      }
-
-      if(newResults.some(row=>row.score<0||row.score>100))throw Error("Invalid score");
-      await Promise.all(newResults.map(row=>publishSchoolRecord(row.studentId,"Marks",row.subject,row.score+" / 100 · "+row.assessmentType)));
-      toast.success('Marks saved and synchronized across all dashboards!');
-      setMarks({}); // Clear fields
-    } catch (err) {
-      toast.error('Error saving manual results');
-    }
+      await publishBatch(entered.map(([id,v])=>({id,category:"Marks",title:subject,
+        details:Number(v)+" / 100 · "+examType,
+        extra:{score:Number(v),maxScore:100,assessmentType:examType}})));
+      setMarks({});
+      toast.success("Published "+entered.length+" results");
+    } catch {toast.error("Could not publish. Your scores are still here.")}
+    finally {setSaving(false)}
   };
-  
+
   const handleUpload = () => {
+    if(isUploading||saving)return;
     // Create a hidden file input to trigger OS dialog
     const input = document.createElement('input');
     input.type = 'file';
@@ -877,53 +484,13 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
       
       setIsUploading(true);
       
-      // Simulate file reading and parsing
-      setTimeout(async () => {
-        try {
-          // Generate some mock results mimicking CSV parse
-          const parsedResults = [
-            {
-              id: `ac-Mathematics-final-${Date.now()}`,
-              studentId: 'STD-1042',
-              subject: 'Mathematics',
-              assessmentType: 'final',
-              score: 95,
-              maxScore: 100,
-              date: new Date().toISOString().split('T')[0]
-            },
-            {
-              id: `ac-Science-final-${Date.now()}`,
-              studentId: 'STD-1042',
-              subject: 'Science',
-              assessmentType: 'final',
-              score: 88,
-              maxScore: 100,
-              date: new Date().toISOString().split('T')[0]
-            }
-          ];
-
-          // Fetch existing
-          const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'get', key: 'erp_academics' })
-          });
-          const data = await res.json();
-          const existing = data.value && Array.isArray(data.value) ? data.value : [];
-          
-          const merged = [...parsedResults, ...existing];
-
-          await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'set', key: 'erp_academics', value: merged })
-          });
-          
-          toast.success('Results parsed and published to student dashboards!');
-        } catch (err) {
-          toast.error('Error publishing results');
-        } finally {
-          setIsUploading(false);
-        }
-      }, 1500);
+      try {
+        if(file.size>500000)throw Error("Choose a CSV below 500 KB.");
+        const rows=parseMarks(await file.text(),new Set(students.map(s=>s.id)));
+        await publishBatch(rows.map(({id,subject,score,maxScore})=>({id,category:"Marks",title:subject,
+          details:score+" / "+maxScore+" · "+examType,extra:{score,maxScore,assessmentType:examType}})));
+        toast.success("Published "+rows.length+" results");
+      } catch(e){toast.error(e instanceof Error?e.message:"Import failed")} finally{setIsUploading(false)}
     };
     input.click();
   };
@@ -949,7 +516,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
 
       {entryMode === 'upload' ? (
         <div 
-          onClick={handleUpload}
+          role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();handleUpload()}}} onClick={handleUpload}
           className={`border-2 border-dashed ${isUploading ? 'border-indigo-400 bg-indigo-50/50' : 'border-slate-200 bg-slate-50'} rounded-2xl p-12 flex flex-col items-center justify-center text-center hover:bg-slate-100 transition-colors cursor-pointer group`}
         >
           {isUploading ? (
@@ -965,8 +532,8 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
               <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm border border-slate-200 mb-4 group-hover:scale-110 transition-transform">
                 <Upload className="w-8 h-8 text-indigo-500" />
               </div>
-              <h4 className="font-bold text-slate-800">Click or Drag & Drop CSV File Here</h4>
-              <p className="text-sm text-slate-500 mt-1 max-w-sm">Ensure your CSV format matches: StudentID, Subject, Marks, Total, Grade. This will instantly sync with the Kinzo ecosystem.</p>
+              <h4 className="font-bold text-slate-800">Choose a CSV file</h4>
+              <p className="text-sm text-slate-500 mt-1 max-w-sm">StudentID, Subject, Marks, Total, Grade (optional). Up to 500 rows. Importing for {examType}.</p>
               <button className="mt-6 border border-slate-300 bg-white text-slate-700 font-bold px-6 py-2 rounded-xl shadow-sm hover:border-slate-400 pointer-events-none">
                 Browse Files
               </button>
@@ -979,7 +546,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             <div>
               <label className="text-sm font-bold text-slate-700 block mb-1.5">Exam Category</label>
               <select 
-                value={examType}
+                disabled={saving||Object.values(marks).some(Boolean)} value={examType}
                 onChange={e => setExamType(e.target.value)}
                 className="w-full border border-slate-200 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
               >
@@ -993,7 +560,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             <div>
               <label className="text-sm font-bold text-slate-700 block mb-1.5">Subject</label>
               <select 
-                value={subject}
+                disabled={saving||Object.values(marks).some(Boolean)} value={subject}
                 onChange={e => setSubject(e.target.value)}
                 className="w-full border border-slate-200 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
               >
@@ -1047,7 +614,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
                       <td className="px-6 py-4">
                         <input 
                           type="number" 
-                          min="0" max="100"
+                          min="0" max="100" step="any" disabled={saving} aria-label={s.name+" score"}
                           value={marks[s.id] || ''}
                           onChange={e => setMarks(prev => ({ ...prev, [s.id]: e.target.value }))}
                           placeholder="e.g. 85"
@@ -1068,9 +635,9 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             </table>
           </div>
           
-          <div className="flex justify-end pt-4">
+          <p className="text-sm text-slate-600">A new score for the same subject and test today replaces the displayed score. Clear scores to change tests.</p><div className="flex justify-end pt-4">
             <button 
-              onClick={handleManualSave}
+              disabled={saving} onClick={handleManualSave}
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3 rounded-xl shadow-md transition-colors"
             >
               Submit Results to ERP
@@ -1097,7 +664,7 @@ function AdminInsights({ onAction }: { onAction: (action: any) => void }) {
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-bold text-slate-800">Predictive Performance AI (School Level)</h3>
+          <h3 className="text-lg font-bold text-slate-800">Performance preview · Sample data</h3>
           <select value={selectedGrade} onChange={e => setSelectedGrade(e.target.value)} className="border border-slate-200 rounded-lg text-sm font-medium text-slate-600 px-3 py-2 outline-none">
             <option>All Classes</option>
             <option>Grade 10</option>
@@ -1168,34 +735,31 @@ function AdminInsights({ onAction }: { onAction: (action: any) => void }) {
 }
 
 function AdminCommunications({ isModal }: { isModal?: boolean }) {
-  const [recipient, setRecipient] = useState('All Parents');
+  const [recipient, setRecipient] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   
-  const [recentBroadcasts, setRecentBroadcasts] = useState([
-    { title: 'School Closed Tomorrow', time: '2 hours ago', target: 'All' },
-    { title: 'Mid-term Results Published', time: 'Yesterday', target: 'Parents' },
-    { title: 'Science Project Guidelines', time: 'Oct 20', target: 'Grade 10' }
-  ]);
-
+  const roster=linkedStudents();
+  const [recentBroadcasts,setRecentBroadcasts]=useState<{title:string,time:string,target:string}[]>([]);
   const handleSend = async () => {
-    if (!subject || !message) {
+    if (!subject.trim() || !message.trim()) {
       toast.error('Subject and message cannot be empty');
       return;
     }
     
     setIsSending(true);
     try {
-      const rooms=linkedStudents();
-      if(!rooms.length)throw Error("Link a student first");
-      await Promise.all(rooms.map(r=>publishSchoolRecord(r.room,"Notice",subject,message)));
-      setRecentBroadcasts(prev => [{ title: subject, time: 'Just now', target: recipient }, ...prev]);
+      const rooms=roster.filter(r=>recipient==="all"?!r.demoId:r.room===recipient);
+      if(!rooms.length)throw Error("Select a student or link a family first.");
+      const target=recipient==="all"?"All non-demo records ("+rooms.length+")":rooms[0].name;
+      await publishBatch(rooms.map(r=>({id:r.room,category:"Notice",title:subject,details:message})));
+      setRecentBroadcasts(prev => [{ title: subject, time: new Date().toLocaleTimeString(), target }, ...prev]);
       toast.success('Broadcast pushed to Parent and Child feeds immediately.');
       setSubject('');
       setMessage('');
     } catch (e) {
-      toast.error('Failed to broadcast');
+      toast.error(e instanceof Error?e.message:'Failed to broadcast');
     } finally {
       setIsSending(false);
     }
@@ -1209,15 +773,15 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
         </h3>
         <div className="space-y-4">
           <div>
-            <label className="text-sm font-bold text-slate-700 block mb-1.5">Recipient Group</label>
+            <label className="text-sm font-bold text-slate-700 block mb-1.5">Students and linked parents</label>
             <select 
-              value={recipient}
+              aria-label="Announcement audience" disabled={isSending} value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
               className="w-full border border-slate-200 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
             >
-              <option>All Parents</option>
-              <option>Grade 10 Parents</option>
-              <option>All Students</option>
+              <option value="">Choose who receives this notice</option>
+              <option value="all">All non-demo records ({roster.filter(r=>!r.demoId).length})</option>
+              {roster.map(r=><option key={r.room} value={r.room}>{r.name}{r.demoId?" · Demo":""} {r.classSection} {r.rollNumber}</option>)}
             </select>
           </div>
           <div>
@@ -1241,8 +805,8 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
             ></textarea>
           </div>
           <button 
-            onClick={handleSend}
-            disabled={isSending}
+            onClick={handleSend} aria-label="Send announcement"
+            disabled={isSending||!recipient}
             className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl hover:bg-indigo-700 transition shadow-md disabled:opacity-50"
           >
             {isSending ? 'Sending...' : 'Send Announcement Now'}
@@ -1251,7 +815,7 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
       </div>
       
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-        <h3 className="text-lg font-bold text-slate-800 mb-6">Recent Broadcasts</h3>
+        <h3 className="text-lg font-bold text-slate-800 mb-6">Sent this session</h3>
         <div className="space-y-4">
           {recentBroadcasts.map((msg, i) => (
             <div key={i} className="p-4 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors">

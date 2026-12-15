@@ -1,6 +1,13 @@
+import {shareLearning} from "../../auth/family";
+import {localKV} from "../../auth/account";
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { subjects as initialSubjects, Subject, Course, Lesson } from '../data/courseData';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { subjects as catalog, Subject, Course, Lesson } from '../data/courseData';
+
+const initialSubjects = catalog.map(subject=>({
+  ...subject,totalProgress:0,courses:subject.courses.map(course=>({
+    ...course,progress:0,lessons:course.lessons.map(lesson=>({...lesson,completed:false}))
+  }))
+}));
 
 interface LearningContextType {
   subjects: Subject[];
@@ -20,30 +27,23 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [subjects, setSubjects] = useState<Subject[]>(initialSubjects);
   const [loading, setLoading] = useState(true);
 
-  // Fetch data from KV store on mount
+  const [failed,setFailed]=useState(false);
   useEffect(() => {
     const fetchLearningData = async () => {
       try {
-        const response = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${publicAnonKey}`
-          },
-          body: JSON.stringify({ action: 'get', key: KV_KEY })
-        });
+        const response = await localKV({ action: 'get', key: KV_KEY });
 
         if (response.ok) {
           const data = await response.json();
           if (data && data.value) {
             setSubjects(data.value);
           }
+          await shareLearning(data.value||initialSubjects);
         } else {
           console.log("KV store unavailable, using local data");
         }
       } catch (error) {
-        // Silently fall back to initial data if edge function is unreachable
-        console.log("Edge function unreachable, using local learning data");
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -54,21 +54,11 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const saveToKV = async (newSubjects: Subject[]) => {
     try {
-      const response = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${publicAnonKey}`
-        },
-        body: JSON.stringify({ action: 'set', key: KV_KEY, value: newSubjects })
-      });
-
-      if (!response.ok) {
-        console.log("KV store save failed, data persists in local state only");
-      }
-    } catch (error) {
-      // Silently continue - data is still saved in local state
-      console.log("Edge function unavailable, data saved locally only");
+      await localKV({action:"set",key:KV_KEY,value:newSubjects});
+      await shareLearning(newSubjects);
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
   };
 
@@ -199,6 +189,7 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   return (
     <LearningContext.Provider value={{ subjects, toggleLessonComplete, addCourse, addLesson, updateCourse, updateLesson, loading }}>
+      {failed&&<div role="alert" className="fixed left-4 right-4 top-4 z-[100] rounded-2xl bg-amber-100 p-4 text-slate-900 shadow-lg">Learning progress has not finished syncing. <button className="font-bold underline" onClick={()=>saveToKV(subjects)}>Retry sync</button></div>}
       {children}
     </LearningContext.Provider>
   );

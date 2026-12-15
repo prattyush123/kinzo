@@ -12,6 +12,35 @@ try{
  const a=await keys('student.a','secure test passphrase 1'),b=await keys('student.b','secure test passphrase 2');
  async function register(handle,proof){const r=await api('register',{handle,proof,role:'child'});assert.equal(r.status,200);const h=r.headers.get('set-cookie');assert.match(h,/HttpOnly/);return {owner:(await r.json()).id,cookie:h.split(';')[0]}}
  const alice=await register('student.a',a.proof),bob=await register('student.b',b.proof);
+ const room=crypto.randomUUID(), alertId=crypto.randomUUID();
+ const make=async(handle,role,extra={})=>{const r=await api("register",{handle,role,proof:a.proof,...extra});assert.equal(r.status,200);return r.headers.get("set-cookie").split(";")[0]};
+ const admin=await make("school.admin","admin",{invite:(await readFile(join(directory,"admin-invite.txt"),"utf8")).trim()});
+ const parent=await make("family.parent","parent");
+ assert.equal((await api("school/create",{room},admin)).status,200);
+ for(const [role,cookie] of [["child",alice.cookie],["parent",parent]]){
+   const {token}=await(await api("school/invite",{room,role},admin)).json();
+   assert.equal((await api("school/join",{room,token},cookie)).status,200);
+ }
+ const data=await seal(a.key,room,"entry","example");
+ const batch=entries=>api("school/batch",{entries},admin);
+ assert.equal((await batch([{room,data},{room:crypto.randomUUID(),data}])).status,403);
+ assert.equal((await batch([{room,data},{room,data:""}])).status,400);
+ assert.deepEqual(await (await api("school/read",{room},alice.cookie)).json(),[]);
+ assert.equal((await api("school/batch",{entries:[{room,data}]},parent)).status,403);
+ assert.equal((await batch([{room,data},{room,data}])).status,200);
+ for(const cookie of [parent,alice.cookie])assert.equal((await (await api("school/read",{room},cookie)).json()).length,2);
+ console.log("PASS: all-or-nothing batch, permission checks and linked readers");
+ const alertPayload=await seal(a.key,room,"sos/"+alertId,"test emergency");
+ assert.equal((await api("school/sos-trigger",{room,id:alertId,data:alertPayload},alice.cookie)).status,200);
+ assert.equal((await api("school/sos-status",{room},bob.cookie)).status,403);
+ assert.equal((await api("school/sos-status",{room},admin)).status,403);
+ assert.equal((await api("school/sos-resolve",{room,id:alertId},alice.cookie)).status,403);
+ assert.equal((await api("school/sos-resolve",{room,id:crypto.randomUUID()},parent)).status,409);
+ const status=await(await api("school/sos-status",{room},parent)).json();
+ assert.equal(await open(a.key,room,"sos/"+status.id,status.data),"test emergency");
+ assert.equal((await api("school/sos-resolve",{room,id:alertId},parent)).status,200);
+ assert.deepEqual(await(await api("school/sos-status",{room},parent)).json(),{});
+ console.log("PASS: linked family SOS trigger/read/resolve, stale resolution, unrelated user and admin denial");
  const label='learning',secret='private learning result',ciphertext=await seal(a.key,alice.owner,label,secret);
  assert.equal((await api('write',{owner:alice.owner,label,ciphertext},alice.cookie)).status,200);
  assert.equal((await api('read',{owner:alice.owner})).status,401);

@@ -1,3 +1,5 @@
+import {familyRooms,joinFamily} from "../../auth/family";
+import {api} from "../../auth/account";
 import { accountStore } from "../../auth/account";
 import { ArrowLeft, User, Mail, Phone, MapPin, Heart, AlertCircle, Save, Edit2, UserPlus, Shield, Bell, LogOut, Loader2, Link as LinkIcon } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -8,7 +10,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 import { Input } from '../components/ui/input';
 import { toast } from 'sonner';
 import { Toaster } from '../components/ui/sonner';
-import { projectId, publicAnonKey } from "../utils/supabase/info";
 
 interface ParentSettingsPageProps {
   onTabChange: (tab: string) => void;
@@ -20,132 +21,31 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
   const [editingParent, setEditingParent] = useState(false);
   const [editingChild, setEditingChild] = useState(false);
 
-  const [parentData, setParentData] = useState(parentProfile);
-  const [childData, setChildData] = useState(childProfile);
+  const [parentData, setParentData] = useState(()=>JSON.parse(accountStore.getItem("parent-settings")||"null")||parentProfile);
+  const [childData, setChildData] = useState(()=>JSON.parse(accountStore.getItem("child-settings")||"null")||childProfile);
   const [isLinking, setIsLinking] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
 
-  useEffect(() => {
-    const fetchLinkedChild = async () => {
-      try {
-        const storedUser = accountStore.getItem("kinzo_current_user");
-        if (!storedUser) return;
-        const user = JSON.parse(storedUser);
-        if (!user.id) return;
-        
-        const kvApi = async (key: string) => {
-          try {
-            const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-              body: JSON.stringify({ action: 'get', key }),
-            });
-            if (res.ok) {
-              return res.json();
-            }
-            return { value: null };
-          } catch (e) {
-            return { value: null };
-          }
-        };
-
-        const parentRes = await kvApi(`connection_parent:${user.id}`);
-        if (parentRes.value && Array.isArray(parentRes.value) && parentRes.value.length > 0) {
-          const childId = parentRes.value[0];
-          const childRes = await kvApi(`child_profile:${childId}`);
-          if (childRes.value) {
-            setChildData(prev => ({
-              ...prev,
-              name: childRes.value.name || prev.name,
-              grade: childRes.value.grade || prev.grade,
-            }));
-          }
-        }
-      } catch (err) {
-        console.log("Using default settings data");
-      }
-    };
-    fetchLinkedChild();
-  }, []);
-
-  const handleLinkChild = async () => {
-    if (!inviteCode || inviteCode.length < 6) {
-      toast.error("Please enter a valid 6-character code.");
-      return;
-    }
-
+  useEffect(()=>{
+    const room=familyRooms()[0];
+    if(room)api("school/child",{room:room.room}).then(x=>setChildData(p=>({...p,name:x.name||room.name}))).catch(()=>{});
+  },[]);
+  const handleLinkChild=async()=>{
     setIsLinking(true);
-    try {
-      const storedUser = accountStore.getItem("kinzo_current_user");
-      if (!storedUser) throw new Error("No user");
-      const user = JSON.parse(storedUser);
-      if (!user.id) throw new Error("No user ID");
-
-      const code = inviteCode.trim().toUpperCase();
-
-      const kvApi = async (action: 'get' | 'set', key: string, value?: any) => {
-        try {
-          const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action, key, value }),
-          });
-          if (res.ok) {
-            return res.json();
-          }
-          return { value: null };
-        } catch (e) {
-          throw new Error("Service unavailable");
-        }
-      };
-
-      const data = await kvApi('get', `child_code:${code}`);
-      const childId = data.value;
-
-      if (!childId) {
-        toast.error("Invalid invite code. Please check and try again.");
-        setIsLinking(false);
-        return;
-      }
-
-      await kvApi('set', `connection_child:${childId}`, user.id);
-
-      const parentData = await kvApi('get', `connection_parent:${user.id}`);
-      const children = parentData.value || [];
-      if (!children.includes(childId)) {
-        children.push(childId);
-        await kvApi('set', `connection_parent:${user.id}`, children);
-      }
-
-      toast.success("Successfully linked to child account!");
-      setInviteCode("");
-
-      // Refresh child data
-      const childProfileData = await kvApi('get', `child_profile:${childId}`);
-      if (childProfileData.value) {
-        setChildData(prev => ({
-          ...prev,
-          name: childProfileData.value.name || prev.name,
-          grade: childProfileData.value.grade || prev.grade,
-        }));
-      }
-
-    } catch (err) {
-      console.log("Account linking service unavailable");
-      toast.error("Failed to link accounts. Please try again.");
-    } finally {
-      setIsLinking(false);
-    }
+    try{const name=await joinFamily(inviteCode);setChildData(p=>({...p,name}));setInviteCode("");toast.success("Child linked")}
+    catch(e){toast.error(e instanceof Error?e.message:"Unable to link child")}
+    finally{setIsLinking(false)}
   };
-
   const handleSaveParentProfile = () => {
+    accountStore.setItem("parent-settings",JSON.stringify(parentData));
     setEditingParent(false);
     toast.success('✅ Parent Profile Updated!');
   };
 
   const handleSaveChildProfile = () => {
+    accountStore.setItem("child-settings",JSON.stringify(childData));
     setEditingChild(false);
-    toast.success('✅ Child Profile Updated! Changes synced to David\'s app.');
+    toast.success('✅ Child Profile Updated! Saved in your account.');
   };
 
   const handleLogoutConfirm = () => {
@@ -289,13 +189,13 @@ export function ParentSettingsPage({ onTabChange, onBack, onLogout }: ParentSett
                 <LinkIcon className="w-5 h-5 text-[#88CFA3]" />
                 <h3 className="text-gray-800 font-medium">Link a Child Account</h3>
               </div>
-              <p className="text-sm text-gray-500 mb-4">Enter the 6-digit code from your child's app to link their account and track their progress.</p>
+              <p className="text-sm text-gray-500 mb-4">Enter the code shown on your child's Home or Profile page.</p>
               <div className="flex gap-2">
                 <Input
                   value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+                  onChange={(e) => setInviteCode(e.target.value)}
                   placeholder="e.g. A1B2C3"
-                  maxLength={6}
+                  maxLength={256}
                   className="font-mono uppercase tracking-widest text-center"
                 />
                 <button

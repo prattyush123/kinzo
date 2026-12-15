@@ -1,3 +1,4 @@
+import {triggerSOS} from "../../auth/family";
 import { AlertCircle, Phone, MapPin, Navigation, Clock, X, Shield, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BottomNavbar } from '../components/BottomNavbar';
@@ -5,7 +6,6 @@ import { FloatingAIChatbot } from '../components/FloatingAIChatbot';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Toaster } from '../components/ui/sonner';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { EmergencyLiveChat } from '../components/EmergencyLiveChat';
 
 interface EmergencyPageProps {
@@ -45,10 +45,10 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
     { name: 'Royal Oman Police', distance: '3.1 km', time: '10 min', icon: '👮', phone: '9999', color: 'from-[#FFD166] to-[#FF9F1C]' },
   ];
 
-  const handleSOSPress = () => {
-    toast.error('Demo mode: no emergency alert was sent.');
+  const handleSOSPress = async () => {
+    try{await triggerSOS();toast.success("Alert posted to your linked parent dashboard.")}
+    catch(e){toast.error(e instanceof Error?e.message:"Unable to post alert")}
   };
-
   const handleCall = (contactId: string) => {
     setCallStatus(contactId === 'mom' ? 'calling-mom' : 'calling-dad');
     const contactName = contactId === 'mom' ? 'Mom' : 'Dad';
@@ -159,7 +159,7 @@ export function EmergencyPage({ onTabChange }: EmergencyPageProps) {
                   <div className="text-left">
                     <p className="font-extrabold text-xl tracking-tight">Slide for SOS</p>
                     <p className="text-xs font-medium opacity-90 mt-1">
-                      {sosStatus === 'activated' ? 'Transmitting Alert...' : 'Preview the SOS control'}
+                      {sosStatus === 'activated' ? 'Transmitting Alert...' : 'Send an in-app alert to your linked parent'}
                     </p>
                   </div>
                 </div>

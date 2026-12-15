@@ -1,197 +1,47 @@
-import {linkedRecords} from "../components/SchoolRecords";
-import { useState } from "react";
-import { motion } from "motion/react";
-import { ArrowLeft, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
-import { useERP } from "../contexts/ERPContext";
-import { StudentAttendanceViewer } from "../components/StudentAttendanceViewer";
+import {useState} from "react";
+import {ArrowLeft,ChevronLeft,ChevronRight} from "lucide-react";
+import {localDate,monthSummary} from "../data/academic.mjs";
+import {usePublishedMarks} from "../components/usePublishedMarks";
 
-interface AttendancePageProps {
-  onBack: () => void;
-  studentId?: string;
-  studentName?: string;
-}
-
-export function AttendancePage(props: AttendancePageProps) {
-  return linkedRecords("Attendance",props.onBack) ?? <SampleAttendancePage {...props}/>;
-}
-
-function SampleAttendancePage({ onBack, studentId, studentName }: AttendancePageProps) {
-  // If we have student ID, show real-time attendance from Supabase
-  if (studentId && studentName) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-[#F0F9FF] via-[#F0FDF4] to-[#FFFBEB] p-4 pb-24">
-        <div className="max-w-4xl mx-auto">
-          {/* Back Button */}
-          <button
-            onClick={onBack}
-            className="mb-6 flex items-center gap-2 text-slate-600 hover:text-slate-900 font-semibold transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Back to ERP
-          </button>
-          
-          <StudentAttendanceViewer studentId={studentId} studentName={studentName} />
-        </div>
-      </div>
-    );
-  }
-  
-  // Otherwise, show legacy view
-  const { getAttendanceByMonth } = useERP();
-  
-  const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-  ];
-  
-  const [currentMonthIdx, setCurrentMonthIdx] = useState(new Date().getMonth());
-  const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
-
-  const handlePrevMonth = () => {
-    if (currentMonthIdx === 0) {
-      setCurrentMonthIdx(11);
-      setCurrentYear(y => y - 1);
-    } else {
-      setCurrentMonthIdx(m => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (currentMonthIdx === 11) {
-      setCurrentMonthIdx(0);
-      setCurrentYear(y => y + 1);
-    } else {
-      setCurrentMonthIdx(m => m + 1);
-    }
-  };
-
-  // Get real attendance data from context
-  const monthAttendance = getAttendanceByMonth(currentMonthIdx, currentYear);
-  
-  // Calculate stats
-  const present = monthAttendance.filter(r => r.status === 'present').length;
-  const absent = monthAttendance.filter(r => r.status === 'absent').length;
-  const holiday = monthAttendance.filter(r => r.status === 'holiday').length;
-  const percentage = present + absent > 0 ? Math.round((present / (present + absent)) * 100) : 0;
-  
-  const monthData = { present, absent, holiday, percentage };
-
-  // Build calendar structure
-  const daysInMonthCount = new Date(currentYear, currentMonthIdx + 1, 0).getDate();
-  const calendarData: { day: number; status: 'present' | 'absent' | 'holiday' | null }[] = [];
-  
-  for (let day = 1; day <= daysInMonthCount; day++) {
-    const dateStr = `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const record = monthAttendance.find(r => r.date === dateStr);
-    calendarData.push({
-      day,
-      status: record?.status || null,
-    });
-  }
-
-  // Get the starting day of the week for padding the calendar
-  const startDayOfWeek = new Date(currentYear, currentMonthIdx, 1).getDay();
-  // Adjust so Monday is 0, Sunday is 6
-  const adjustedStartDay = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
-  const paddingDays = Array.from({ length: adjustedStartDay }, (_, i) => i);
-
-  return (
-    <div className="min-h-screen bg-calm-gradient pb-24">
-      <div className="max-w-lg mx-auto bg-white min-h-screen shadow-sm">
-        {/* Header */}
-        <div className="bg-gradient-to-br from-[#3A86FF] to-[#A7C7A9] p-6 text-white sticky top-0 z-10 rounded-b-[30px] shadow-md">
-          <div className="flex items-center gap-4">
-            <button onClick={onBack} className="p-2 bg-white/20 rounded-full backdrop-blur-sm">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-xl font-bold">Detailed Attendance</h1>
-              <p className="text-sm opacity-90">Track your daily presence</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6">
-          {/* Month Selector */}
-          <div className="flex items-center justify-between mb-8 bg-soft-blue/50 p-2 rounded-2xl">
-            <button onClick={handlePrevMonth} className="p-2 bg-white rounded-xl shadow-sm text-calm-blue hover:bg-calm-blue hover:text-white transition-colors">
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <div className="text-center">
-              <h2 className="text-lg font-bold text-deep-navy">{months[currentMonthIdx]} {currentYear}</h2>
-            </div>
-            <button onClick={handleNextMonth} className="p-2 bg-white rounded-xl shadow-sm text-calm-blue hover:bg-calm-blue hover:text-white transition-colors">
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Stats Summary */}
-          <div className="grid grid-cols-4 gap-3 mb-8">
-            <div className="bg-white border border-gray-100 p-3 rounded-[20px] text-center shadow-sm">
-              <div className="text-2xl font-bold text-calm-blue">{monthData.percentage}%</div>
-              <div className="text-[10px] text-gray-500 uppercase tracking-wider mt-1">Attendance</div>
-            </div>
-            <div className="bg-[#E8F5E9] border border-[#C8E6CA] p-3 rounded-[20px] text-center">
-              <div className="text-xl font-bold text-[#2E7D32]">{monthData.present}</div>
-              <div className="text-[10px] text-[#2E7D32]/80 uppercase tracking-wider mt-1">Present</div>
-            </div>
-            <div className="bg-[#FFEBEE] border border-[#FFCDD2] p-3 rounded-[20px] text-center">
-              <div className="text-xl font-bold text-[#C62828]">{monthData.absent}</div>
-              <div className="text-[10px] text-[#C62828]/80 uppercase tracking-wider mt-1">Absent</div>
-            </div>
-            <div className="bg-[#FFF8E1] border border-[#FFECB3] p-3 rounded-[20px] text-center">
-              <div className="text-xl font-bold text-[#F9A825]">{monthData.holiday}</div>
-              <div className="text-[10px] text-[#F9A825]/80 uppercase tracking-wider mt-1">Holiday</div>
-            </div>
-          </div>
-
-          {/* Calendar View */}
-          <motion.div 
-            key={`${currentMonthIdx}-${currentYear}`}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
-            className="bg-white border border-gray-100 rounded-[30px] p-6 shadow-sm"
-          >
-            <div className="grid grid-cols-7 gap-y-4 gap-x-2 mb-4">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => (
-                <div key={`header-${i}`} className="text-center text-xs text-gray-400 font-medium">
-                  {day}
-                </div>
-              ))}
-              
-              {/* Empty cells for starting day offset */}
-              {paddingDays.map((_, i) => (
-                <div key={`pad-${i}`} className="aspect-square" />
-              ))}
-              
-              {/* Actual days */}
-              {calendarData.map((dayData, i) => (
-                <div key={i} className="flex flex-col items-center justify-center gap-1 group relative">
-                  <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium cursor-default transition-transform hover:scale-110
-                      ${dayData.status === 'present' ? 'bg-[#E8F5E9] text-[#2E7D32]' : ''}
-                      ${dayData.status === 'absent' ? 'bg-[#FFEBEE] text-[#C62828] ring-2 ring-[#FFCDD2] ring-offset-2' : ''}
-                      ${dayData.status === 'holiday' ? 'bg-[#FFF8E1] text-[#F9A825]' : ''}
-                    `}
-                  >
-                    {dayData.day}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-          
-          <div className="mt-6 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-            <h3 className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-              <CalendarDays className="w-4 h-4 text-calm-blue" /> Monthly Note
-            </h3>
-            <p className="text-sm text-gray-500 leading-relaxed">
-              Your attendance is above the 85% requirement. Keep up the good work! Missing classes can impact your learning streak.
-            </p>
-          </div>
-        </div>
-      </div>
+export function AttendancePage({onBack}:{onBack:()=>void,studentId?:string,studentName?:string}){
+ const {rows,loading,error}=usePublishedMarks();
+ const [date,setDate]=useState(()=>new Date());
+ const month=localDate(date).slice(0,7);
+ const stats=monthSummary(rows,month);
+ const offset=(new Date(date.getFullYear(),date.getMonth(),1).getDay()+6)%7;
+ const shift=(n:number)=>setDate(new Date(date.getFullYear(),date.getMonth()+n,1));
+ return <main className="min-h-screen bg-slate-50 pb-24 text-slate-800"><div className="mx-auto max-w-lg">
+  <header className="rounded-b-[32px] bg-gradient-to-br from-sky-100 to-emerald-100 p-6">
+   <button onClick={onBack} className="flex gap-2 items-center rounded-full bg-white px-4 py-3 font-semibold"><ArrowLeft size={18}/>Back to ERP</button>
+   <h1 className="mt-5 text-3xl font-extrabold">Attendance</h1>
+   <div className="mt-4 flex items-center justify-between font-bold">
+    <button aria-label="Previous month" className="rounded-full bg-white p-3" onClick={()=>shift(-1)}><ChevronLeft/></button>
+    {date.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
+    <button aria-label="Next month" disabled={month>=localDate().slice(0,7)} className="rounded-full bg-white p-3 disabled:opacity-40" onClick={()=>shift(1)}><ChevronRight/></button>
+   </div>
+  </header>
+  <section className="p-5 space-y-4">
+   {error&&<p role="alert">{error}</p>}
+   {loading?<p>Loading attendance…</p>:!stats.days.size?<p>No attendance recorded this month.</p>:<>
+    <div className="rounded-3xl bg-white p-5 shadow-sm">
+     <strong className="text-3xl text-teal-800">{stats.percentage===null?"—":stats.percentage+"%"}</strong>
+     <p className="mt-2">{stats.present} present · {stats.late} late · {stats.absent} absent · {stats.holiday} holidays</p>
+     <p className="text-sm text-slate-600 mt-2">Late arrivals count as attended. Holidays are excluded.</p>
     </div>
-  );
+    <div className="grid grid-cols-7 gap-1 rounded-2xl bg-white p-3 text-center shadow-sm">
+     {["M","T","W","T","F","S","S"].map((day,i)=><span className="text-sm font-bold text-slate-500" key={i}>{day}</span>)}
+     {Array.from({length:new Date(date.getFullYear(),date.getMonth()+1,0).getDate()},(_,i)=>{
+       const status=stats.days.get(i+1)?.status;
+       const colors:Record<string,string>={present:"bg-emerald-100 text-emerald-900",absent:"bg-rose-100 text-rose-900",late:"bg-amber-100 text-amber-900",holiday:"bg-sky-100 text-sky-900"};
+       return <span key={i} style={i===0?{gridColumnStart:offset+1}:undefined} className={"rounded-xl p-2 text-sm "+(colors[status]||"text-slate-500")}>{i+1}<span className="sr-only">{status||"unmarked"}</span></span>
+     })}
+    </div>
+    {Array.from(stats.days.values()).sort((a:any,b:any)=>b.date.localeCompare(a.date)).map((r:any)=><article key={r.id} className="rounded-2xl bg-white p-4 shadow-sm">
+     <div className="flex justify-between items-center"><time dateTime={r.date}>{new Date(r.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"long"})}</time>
+     <strong className={"capitalize rounded-full px-3 py-1 "+({present:"bg-emerald-50 text-emerald-800",absent:"bg-rose-50 text-rose-800",late:"bg-amber-50 text-amber-900",holiday:"bg-sky-50 text-sky-800"}[r.status])}>{r.status}</strong></div>
+     {r.notes&&<p className="mt-2 break-words text-slate-600">{r.notes}</p>}
+    </article>)}
+   </>}
+  </section>
+ </div></main>
 }

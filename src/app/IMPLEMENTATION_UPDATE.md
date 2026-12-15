@@ -158,9 +158,9 @@
 - 12-day streak indicator 🔥
 
 #### 💓 Health Overview:
-- Heart Rate: 78 BPM (Normal)
+- Heart Rate: 94 BPM (Normal)
 - Hydration: 1.8 / 2.0 L (90%)
-- Sleep (Last Night): 8h 30m (Good)
+- Sleep (Last Night): 5h 31m (Good)
 - Color-coded status indicators
 - Icon for each metric
 

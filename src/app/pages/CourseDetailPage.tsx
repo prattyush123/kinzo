@@ -190,7 +190,7 @@ export function CourseDetailPage({
                       {/* Status Icon */}
                       <button
                         onClick={() => !isLocked && handleLessonToggle(lesson.id)}
-                        disabled={isLocked}
+                        disabled={isLocked} aria-label={lesson.title} aria-pressed={lesson.completed}
                         className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all ${
                           lesson.completed
                             ? 'bg-[#A8E6CF] text-white'
@@ -266,9 +266,9 @@ export function CourseDetailPage({
                       {!isLocked && !lesson.completed && (
                         <button
                           onClick={() => handleLessonToggle(lesson.id)}
-                          className="flex-shrink-0 bg-gradient-to-r from-[#5EB8F5] to-[#A8E6CF] text-white px-4 py-2 rounded-full text-xs"
+                          className="flex-shrink-0 bg-gradient-to-r from-teal-700 to-teal-800 text-white px-4 py-3 rounded-full text-xs"
                         >
-                          Start
+                          Mark done
                         </button>
                       )}
                     </div>

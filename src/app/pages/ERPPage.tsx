@@ -1,3 +1,6 @@
+import {localDate,monthSummary} from "../data/academic.mjs";
+import {currentProfile} from "../../auth/account";
+import {usePublishedMarks} from "../components/usePublishedMarks";
 import { motion, AnimatePresence } from "motion/react";
 import {
   CalendarDays,
@@ -35,7 +38,7 @@ const containerVariants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: { staggerChildren: 0.1 }
+    transition: { staggerChildren: 0.035 }
   }
 };
 
@@ -45,35 +48,17 @@ const itemVariants = {
 };
 
 export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcademics, onNavigateToActivities, onNavigateToChat, onNavigateToAssignments }: ERPPageProps) {
-  const { student, attendance, academics, messages, activities, announcements, behavior } = useERP();
+  const { messages } = useERP();
   const [hoveredAnnouncement, setHoveredAnnouncement] = useState<number | null>(null);
   
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const monthAttendance = attendance.filter(record => {
-    const recordDate = new Date(record.date);
-    return recordDate.getMonth() === currentMonth && recordDate.getFullYear() === currentYear;
-  });
-  
-  const present = monthAttendance.filter(r => r.status === 'present').length;
-  const absent = monthAttendance.filter(r => r.status === 'absent').length;
-  const holiday = monthAttendance.filter(r => r.status === 'holiday').length;
-  const percentage = present + absent > 0 ? Math.round((present / (present + absent)) * 100) : 0;
-  
-  const attendanceData = { total: monthAttendance.length, present, absent, holiday, percentage };
-
-  const unitTests = ['Mathematics', 'Science', 'English', 'Social Science'].map(subject => {
-    const records = academics.filter(ac => ac.subject === subject && ac.assessmentType === 'unit-test-2');
-    const record = records[records.length - 1];
-    return {
-      subject,
-      score: record?.score || 0,
-      outOf: record?.maxScore || 40,
-      color: subject === 'Mathematics' ? 'from-[#4CA1D9] to-[#3A86FF]' : 
-             subject === 'Science' ? 'from-[#88BCA1] to-[#6D9B81]' : 
-             subject === 'English' ? 'from-[#FFD166] to-[#FF9F1C]' : 'from-[#FF6B6B] to-[#EF233C]'
-    };
-  });
+  const {rows,marks,loading:marksLoading,error:marksError}=usePublishedMarks();
+  const now=new Date();
+  const attendanceData=monthSummary(rows,localDate(now).slice(0,7));
+  const subjects=new Set<string>();
+  const profileName=currentProfile()?.name || "Student";
+  const unitTests=marks.filter(m=>!subjects.has(m.subject)&&subjects.add(m.subject)).map((m,i)=>({
+    subject:m.subject,score:m.score,outOf:m.max,color:["from-[#4CA1D9] to-[#3A86FF]","from-[#88BCA1] to-[#6D9B81]","from-[#FFD166] to-[#FF9F1C]"][i%3]
+  }));
 
   const teacherComm = messages.slice(0, 2).map(msg => ({
     teacher: msg.teacherName,
@@ -82,10 +67,10 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
     date: formatTimestamp(msg.timestamp),
   }));
 
-  const coScholastic = activities.slice(0, 3);
-  const latestBehavior = behavior[0] || { rating: 'Excellent', remarks: 'Very attentive in class and helpful to peers.', points: 98 };
-  const daysInMonth = monthAttendance.slice(0, 28).map(record => record.status); // Just show 4 weeks for layout symmetry
-  
+  const coScholastic=rows.filter(r=>r.category==="Activity").slice(0,3).map(r=>({icon:"🏆",activity:r.title,award:r.details}));
+  const announcements=rows.filter(r=>r.category==="Notice");
+  const feedback=rows.find(r=>r.category==="Discipline");
+  const latestBehavior={rating:feedback?.title||"No feedback yet",remarks:feedback?.details||"Your teacher’s feedback will appear here."};
   function formatTimestamp(timestamp: string) {
     const date = new Date(timestamp);
     const now = new Date();
@@ -121,11 +106,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
             >
               <div className="absolute inset-0 bg-gradient-to-br from-[#4CA1D9] to-[#88BCA1] rounded-[32px] blur-md opacity-60 group-hover:opacity-100 transition-opacity duration-300" />
               <div className="w-24 h-24 rounded-[32px] border-4 border-white shadow-xl overflow-hidden bg-white relative z-10">
-                <ImageWithFallback
-                  src={student?.photo || ''}
-                  alt={student?.name || 'Student'}
-                  className="w-full h-full object-cover"
-                />
+                <span className="grid h-full place-items-center bg-gradient-to-br from-sky-100 to-emerald-100 text-3xl font-extrabold text-teal-800">{profileName.split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()}</span>
               </div>
             </motion.div>
             
@@ -135,16 +116,16 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                 animate={{ x: 0, opacity: 1 }}
                 className="text-3xl font-extrabold tracking-tight text-slate-800 mb-2"
               >
-                {student?.name}
+                {profileName}
               </motion.h1>
               <motion.div 
                 whileHover={{ scale: 1.05 }}
                 className="bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-xl inline-flex items-center gap-2 border border-slate-100 shadow-sm cursor-pointer"
               >
                 <GraduationCap className="w-4 h-4 text-[#4CA1D9]" />
-                <span className="text-sm font-bold text-slate-700 tracking-wide">Grade {student?.grade} - {student?.section}</span>
+                <span className="text-sm font-bold text-slate-700 tracking-wide">Student</span>
               </motion.div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-2 ml-1">Roll No: {student?.rollNo}</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-2 ml-1">School records</p>
             </div>
           </div>
         </motion.div>
@@ -158,7 +139,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
           {/* Interactive Attendance Dashboard */}
           <motion.div variants={itemVariants}>
             <motion.div
-              onClick={onNavigateToAttendance}
+              role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onNavigateToAttendance()}}} onClick={onNavigateToAttendance}
               whileHover={{ scale: 1.02, y: -4 }}
               whileTap={{ scale: 0.98 }}
               className="bg-white/60 backdrop-blur-xl rounded-[32px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-white/80 cursor-pointer relative overflow-hidden group"
@@ -173,37 +154,16 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                   <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Attendance</h3>
                 </div>
                 <div className="text-right">
-                  <span className="text-[#4CA1D9] font-black text-3xl">{attendanceData.percentage}%</span>
+                  <span className="text-[#4CA1D9] font-black text-3xl">{attendanceData.percentage===null?"—":attendanceData.percentage+"%"}</span>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">This Month</p>
                 </div>
               </div>
               
-              {/* Interactive Calendar Grid */}
-              <div className="grid grid-cols-7 gap-2 mb-5">
-                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => (
-                  <div key={`header-${i}`} className="text-center text-[10px] text-slate-400 font-bold uppercase">
-                    {day}
-                  </div>
-                ))}
-                {daysInMonth.map((status, i) => (
-                  <motion.div
-                    key={i}
-                    whileHover={{ scale: 1.2, zIndex: 10 }}
-                    className={`aspect-square rounded-xl flex items-center justify-center text-xs font-bold transition-colors cursor-default shadow-sm border border-transparent
-                      ${status === 'present' ? 'bg-[#88BCA1]/20 text-[#6D9B81] hover:border-[#88BCA1]' : ''}
-                      ${status === 'absent' ? 'bg-[#FF6B6B]/20 text-[#EF233C] hover:border-[#FF6B6B]' : ''}
-                      ${status === 'holiday' ? 'bg-[#FFD166]/20 text-[#FF9F1C] hover:border-[#FFD166]' : ''}
-                    `}
-                  >
-                    {i + 1}
-                  </motion.div>
-                ))}
-              </div>
-              
-              <div className="flex justify-between items-center bg-white/50 backdrop-blur-md rounded-2xl p-3 border border-white">
+              <div className="grid grid-cols-2 gap-2 items-center bg-white/50 backdrop-blur-md rounded-2xl p-3 border border-white">
                 {[
                   { label: 'Present', count: attendanceData.present, color: 'bg-[#88BCA1]' },
                   { label: 'Absent', count: attendanceData.absent, color: 'bg-[#FF6B6B]' },
+                  {label:'Late',count:attendanceData.late,color:'bg-sky-500'},
                   { label: 'Holiday', count: attendanceData.holiday, color: 'bg-[#FFD166]' }
                 ].map((stat, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -218,7 +178,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
           {/* Academic Performance Hub */}
           <motion.div variants={itemVariants}>
             <motion.div
-              onClick={onNavigateToAcademics}
+              role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onNavigateToAcademics()}}} onClick={onNavigateToAcademics}
               whileHover={{ scale: 1.02, y: -4 }}
               whileTap={{ scale: 0.98 }}
               className="bg-white/60 backdrop-blur-xl rounded-[32px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-white/80 cursor-pointer relative overflow-hidden group"
@@ -236,6 +196,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
               </div>
               
               <div className="space-y-4">
+                {marksError&&<p role="alert">{marksError}</p>}{!unitTests.length&&<p className="text-sm text-slate-500">{marksLoading?"Loading marks…":"No marks published yet."}</p>}
                 {unitTests.map((test, index) => (
                   <div key={index} className="relative">
                     <div className="flex justify-between items-end mb-2">
@@ -246,7 +207,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                       <motion.div
                         initial={{ width: 0 }}
                         whileInView={{ width: `${(test.score / test.outOf) * 100}%` }}
-                        transition={{ duration: 1.5, ease: "easeOut" }}
+                        transition={{ duration: 0.35, ease: "easeOut" }}
                         className={`h-full bg-gradient-to-r ${test.color} rounded-full relative`}
                       >
                         <motion.div 
@@ -338,7 +299,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                 <div className="bg-gradient-to-br from-[#FFD166] to-[#FF9F1C] p-2.5 rounded-2xl shadow-lg shadow-[#FFD166]/20">
                   <MessageSquare className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Direct Messages</h3>
+                <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Direct Messages · Preview</h3>
               </div>
               
               <div className="space-y-3">
@@ -385,7 +346,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                   <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Activities</h3>
                 </div>
                 <div className="space-y-3">
-                  {coScholastic.map((activity, idx) => (
+                  {!coScholastic.length&&<p>No activities published yet.</p>}{coScholastic.map((activity, idx) => (
                     <motion.div 
                       key={idx} 
                       whileHover={{ x: 5 }}
@@ -415,7 +376,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                   <h3 className="text-slate-800 font-extrabold text-lg tracking-tight">Notice Board</h3>
                 </div>
                 <div className="space-y-4 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
-                  {announcements.map((announcement, idx) => (
+                  {!announcements.length&&<p>No notices yet.</p>}{announcements.map((announcement, idx) => (
                     <motion.div 
                       key={idx} 
                       onHoverStart={() => setHoveredAnnouncement(idx)}
@@ -435,7 +396,7 @@ export function ERPPage({ onTabChange, onNavigateToAttendance, onNavigateToAcade
                          <BookOpen className="w-6 h-6" />}
                       </motion.div>
                       <div className="flex-1 pt-1">
-                        <h4 className="text-sm font-bold text-slate-800 leading-snug">{announcement.title}</h4>
+                        <h4 className="text-sm font-bold text-slate-800 leading-snug">{announcement.title}</h4><p className="break-words text-sm text-slate-600">{announcement.details}</p>
                         <p className="text-[11px] font-bold text-slate-400 mt-1 uppercase tracking-wider">{announcement.date}</p>
                       </div>
                     </motion.div>

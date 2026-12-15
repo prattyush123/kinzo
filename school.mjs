@@ -2,6 +2,9 @@ import { randomBytes,createHash } from 'node:crypto';
 const hash = secret => createHash('sha256').update(secret).digest('hex');
 export function schoolRoutes(db){
   db.exec(`CREATE TABLE IF NOT EXISTS school_members(room TEXT,owner TEXT,role TEXT,PRIMARY KEY(room,role));
+    CREATE TABLE IF NOT EXISTS family_sos(room TEXT PRIMARY KEY,id TEXT,data TEXT);
+    CREATE TABLE IF NOT EXISTS learning_snapshots(room TEXT PRIMARY KEY,data TEXT,version INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS student_codes(owner TEXT PRIMARY KEY,lookup TEXT UNIQUE,room TEXT,envelope TEXT);
     CREATE TABLE IF NOT EXISTS school_invites(hash TEXT PRIMARY KEY,room TEXT,role TEXT,expires INTEGER);
     CREATE TABLE IF NOT EXISTS school_entries(id INTEGER PRIMARY KEY,room TEXT,data TEXT);
     CREATE TABLE IF NOT EXISTS exhibition_imports(room TEXT PRIMARY KEY);
@@ -9,8 +12,42 @@ export function schoolRoutes(db){
   return function handle(path,body,owner,json,fail){
     const role=db.prepare('SELECT role FROM users WHERE id=?').get(owner).role;
     const room=body.room;
+    if(path==='/api/school/connect-student'||path==='/api/school/connect-parent'){
+      const required=path.endsWith('connect-parent')?'parent':'admin';
+      if(role!==required)fail(403,'Incorrect account role');
+      const student=db.prepare('SELECT s.room,s.envelope,u.displayName,u.handle FROM student_codes s JOIN users u ON u.id=s.owner WHERE s.lookup=?').get(String(body.lookup));
+      if(!student)fail(404,'Student code not found');
+      db.prepare("INSERT OR IGNORE INTO school_members VALUES(?,?,?)").run(student.room,owner,required);
+      const admin=db.prepare("SELECT owner FROM school_members WHERE room=? AND role=?").get(student.room,required);
+      if(admin.owner!==owner)fail(409,'Student is already connected to another account for this role');
+      return json(200,{envelope:student.envelope,name:student.displayName||student.handle,email:student.handle.includes('@')?student.handle:''});
+    }
+    if(path==='/api/school/batch'){
+      if(role!=='admin')fail(403,'Administrator required');
+      const {entries}=body;
+      if(!Array.isArray(entries)||!entries.length||entries.length>500)fail(400,'Expected 1 to 500 entries');
+      const member=db.prepare("SELECT 1 FROM school_members WHERE owner=? AND room=? AND role='admin'");
+      const insert=db.prepare("INSERT INTO school_entries(room,data) VALUES(?,?)");
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for(const entry of entries){
+          if(typeof entry?.room!=="string"||!member.get(owner,entry.room))fail(403,"Student is not linked");
+          if(typeof entry.data!=="string"||entry.data.length>24000||!/^[A-Za-z0-9+/=]+$/.test(entry.data))fail(400,"Invalid entry");
+          insert.run(entry.room,entry.data);
+        }
+        db.exec("COMMIT");
+      }catch(error){db.exec("ROLLBACK");throw error}
+      return json(200,{count:entries.length});
+    }
     if(typeof room!=='string'||!/^[a-f0-9-]{36}$/.test(room))fail(400,'Invalid student record');
     const member=db.prepare('SELECT role FROM school_members WHERE owner=? AND room=?').get(owner,room);
+    if(path==='/api/school/student-code'){
+      if(role!=='child'||(room!==owner&&member?.role!=='child'))fail(403,'Student record access denied');
+      if(!/^[a-f0-9]{64}$/.test(body.lookup)||typeof body.envelope!=='string'||body.envelope.length>4096)fail(400,'Invalid code');
+      if(!member)db.prepare("INSERT INTO school_members VALUES(?,?,'child')").run(room,owner);
+      db.prepare("INSERT INTO student_codes VALUES(?,?,?,?) ON CONFLICT(owner) DO UPDATE SET lookup=excluded.lookup,room=excluded.room,envelope=excluded.envelope").run(owner,body.lookup,room,body.envelope);
+      return json(200,{});
+    }
     if(path==='/api/school/create'){
       if(role!=='admin')fail(403,'Administrator required');
       if(!member)db.prepare('INSERT INTO school_members VALUES(?,?,?)').run(room,owner,role);
@@ -25,6 +62,36 @@ export function schoolRoutes(db){
       return json(200,{});
     }
     if(!member)fail(403,'Student record access denied');
+    if(path==='/api/school/learning-write'){
+      if(role!=='child')fail(403,'Student access required');
+      if(typeof body.data!=='string'||body.data.length>1500000||!/^[A-Za-z0-9+/=]+$/.test(body.data))fail(400,'Invalid learning record');
+      db.prepare("INSERT INTO learning_snapshots VALUES(?,?,1) ON CONFLICT(room) DO UPDATE SET data=excluded.data,version=version+1").run(room,body.data);
+      return json(200,{});
+    }
+    if(path==='/api/school/learning-read'){
+      if(role!=='parent'&&role!=='child')fail(403,'Family access required');
+      return json(200,db.prepare("SELECT data,version FROM learning_snapshots WHERE room=? AND version>?").get(room,Number(body.version)||0)||{});
+    }
+    if(path==='/api/school/child'){
+      const child=db.prepare("SELECT u.displayName,u.handle FROM school_members m JOIN users u ON u.id=m.owner WHERE m.room=? AND m.role='child'").get(room);
+      return json(200,{name:child?.displayName||child?.handle||null});
+    }
+    if(path==='/api/school/sos-trigger'){
+      if(role!=='child')fail(403,'Student access required');
+      if(!db.prepare("SELECT 1 FROM school_members WHERE room=? AND role='parent'").get(room))fail(409,'Link a parent first');
+      if(!/^[a-f0-9-]{36}$/.test(body.id)||typeof body.data!=='string'||body.data.length>4096)fail(400,'Invalid alert');
+      db.prepare("INSERT OR REPLACE INTO family_sos VALUES(?,?,?)").run(room,body.id,body.data);
+      return json(200,{});
+    }
+    if(path==='/api/school/sos-status'){
+      if(role==='admin')fail(403,'Family access required');
+      return json(200,db.prepare("SELECT id,data FROM family_sos WHERE room=?").get(room)||{});
+    }
+    if(path==='/api/school/sos-resolve'){
+      if(role!=='parent')fail(403,'Parent access required');
+      if(!db.prepare("DELETE FROM family_sos WHERE room=? AND id=?").run(room,String(body.id)).changes)fail(409,'Alert changed. Refresh and try again.');
+      return json(200,{});
+    }
     if(path==='/api/school/read')return json(200,db.prepare('SELECT id,data FROM school_entries WHERE room=? AND id>? ORDER BY id DESC').all(room,Number.isSafeInteger(body.after)?body.after:0));
     if(role!=='admin')fail(403,'Administrator required');
     if(path==='/api/school/import'){

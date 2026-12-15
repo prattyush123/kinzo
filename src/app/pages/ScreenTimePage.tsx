@@ -1,8 +1,8 @@
+import {localKV} from "../../auth/account";
 import { PageLayout } from '../components/PageLayout';
 import { Timer, Play, Pause, Award, TrendingDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner';
 
 interface ScreenTimePageProps {
@@ -18,14 +18,7 @@ export function ScreenTimePage({ onBack }: ScreenTimePageProps) {
     // Load state from Supabase KV
     const loadState = async () => {
       try {
-        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-          body: JSON.stringify({ action: 'get', key: 'screen_time_state' })
-        });
+        const res = await localKV({ action: 'get', key: 'screen_time_state' });
         if (res.ok) {
           const data = await res.json();
           if (data.value) {
@@ -45,18 +38,11 @@ export function ScreenTimePage({ onBack }: ScreenTimePageProps) {
 
   const saveState = async (newState: any) => {
     try {
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${publicAnonKey}`,
-        },
-        body: JSON.stringify({
+      await localKV({
           action: 'set',
           key: 'screen_time_state',
           value: newState
-        })
-      });
+        });
     } catch (err) {
       console.log('State saved locally only');
     }

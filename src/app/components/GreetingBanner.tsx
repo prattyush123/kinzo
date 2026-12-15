@@ -1,9 +1,9 @@
+import {useLearning} from "../contexts/LearningContext";
 import { accountStore } from "../../auth/account";
 import { Settings, Flame, Star, Sparkles, Hash, Copy } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
-import { supabase } from '../utils/supabase/client';
 import { toast } from 'sonner';
 
 const motivationalQuotes = [
@@ -16,7 +16,7 @@ const motivationalQuotes = [
   { quote: "Your potential is endless", emoji: "🌟" },
 ];
 
-export function GreetingBanner({ userName = "David" }: { userName?: string | null }) {
+export function GreetingBanner({ userName = "Student" }: { userName?: string | null }) {
   const currentHour = new Date().getHours();
   const greeting = currentHour < 12 ? 'Good Morning' : currentHour < 18 ? 'Good Afternoon' : 'Good Evening';
   const emoji = currentHour < 12 ? '🌅' : currentHour < 18 ? '☀️' : '🌙';
@@ -25,35 +25,11 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
   const dayOfYear = Math.floor((new Date().getTime() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
   const dailyQuote = motivationalQuotes[dayOfYear % motivationalQuotes.length];
   
-  const [focusPoints, setFocusPoints] = useState(120);
-  const [uniqueCode, setUniqueCode] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchCode = async () => {
-      try {
-        const storedUser = accountStore.getItem("kinzo_current_user");
-        if (!storedUser) return;
-        const user = JSON.parse(storedUser);
-        if (!user.id || user.role !== 'child') return;
-
-        const { data } = await supabase.from('profiles').select('unique_code').eq('id', user.id).single();
-        if (data?.unique_code) {
-          setUniqueCode(data.unique_code);
-        } else {
-          // Generate if legacy user without code
-          const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-          let code = '';
-          for (let i = 0; i < 8; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-          
-          await supabase.from('profiles').update({ unique_code: code }).eq('id', user.id);
-          setUniqueCode(code);
-        }
-      } catch (e) {
-        console.log("Profile code generation unavailable");
-      }
-    };
-    fetchCode();
-  }, []);
+  const {subjects}=useLearning();
+  const lessons=subjects.flatMap(s=>s.courses.flatMap(c=>c.lessons));
+  const completed=lessons.filter(l=>l.completed).length;
+  const studied=subjects.filter(s=>s.totalProgress>0).length;
+  const uniqueCode=accountStore.getItem("student-code");
 
   const copyCode = () => {
     if (uniqueCode) {
@@ -75,13 +51,12 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
           <div className="relative">
             <div className="absolute -inset-1.5 bg-gradient-to-tr from-[#4CA1D9] to-[#88BCA1] rounded-full blur opacity-40 animate-pulse"></div>
             <Avatar className="h-16 w-16 border-[3px] border-white shadow-md relative z-10">
-              <AvatarImage src="https://api.dicebear.com/7.x/avataaars/svg?seed=David&backgroundColor=e3f2fd" />
-              <AvatarFallback>DJ</AvatarFallback>
+              <AvatarFallback>{(userName||"Student").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</AvatarFallback>
             </Avatar>
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-br from-[#1A365D] to-[#2B5B84] bg-clip-text text-transparent">
-              {greeting}, {userName || "David"}! {emoji}
+              {greeting}, {userName || "Student"}! {emoji}
             </h1>
             <p className="text-slate-500 text-sm font-medium mt-0.5">Ready for an amazing day?</p>
           </div>
@@ -93,11 +68,9 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
             className="bg-gradient-to-r from-[#FFF9E6] to-[#FFF3C2] border border-[#FFD166]/30 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"
           >
             <Sparkles className="w-4 h-4 text-[#F5B041]" />
-            <span className="text-[#B37700] font-bold text-sm tracking-wide">{focusPoints} FP</span>
+            <span className="text-[#B37700] font-bold text-sm tracking-wide">{lessons.length?Math.round(completed*100/lessons.length):0}%</span>
           </motion.div>
-          <button className="bg-slate-50 hover:bg-slate-100 p-2 rounded-full transition-all duration-300 active:scale-95 text-slate-400">
-            <Settings className="w-5 h-5" />
-          </button>
+
         </div>
       </div>
 
@@ -109,17 +82,17 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
       >
         {uniqueCode && (
           <div className="flex items-center justify-between bg-indigo-50 border border-indigo-100 rounded-xl p-3 shadow-sm mb-1">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="bg-indigo-100 p-2 rounded-lg">
                 <Hash className="w-4 h-4 text-indigo-600" />
               </div>
               <div>
                 <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Your Unique Code</p>
-                <p className="text-sm font-extrabold text-indigo-900 font-mono tracking-widest">{uniqueCode}</p>
+                <p className="text-sm font-extrabold text-indigo-900 font-mono break-all">{uniqueCode}</p>
               </div>
             </div>
             <button 
-              onClick={copyCode}
+              aria-label="Copy student connection code" onClick={copyCode}
               className="p-2 bg-white hover:bg-indigo-50 rounded-lg shadow-sm border border-indigo-100 transition-colors text-indigo-600"
               title="Copy unique code"
             >
@@ -148,8 +121,8 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
             <Flame className="w-5 h-5 text-[#FF6B6B]" />
           </motion.div>
           <div className="relative z-10">
-            <p className="text-[11px] font-bold text-[#4CA1D9] uppercase tracking-wider mb-0.5">Learning Streak</p>
-            <h3 className="text-lg font-extrabold text-[#1A365D]">7 Days</h3>
+            <p className="text-[11px] font-bold text-[#4CA1D9] uppercase tracking-wider mb-0.5">Lessons done</p>
+            <h3 className="text-lg font-extrabold text-[#1A365D]">{completed} / {lessons.length}</h3>
           </div>
         </motion.div>
 
@@ -162,8 +135,8 @@ export function GreetingBanner({ userName = "David" }: { userName?: string | nul
             <Star className="w-5 h-5 text-[#F5B041]" />
           </div>
           <div className="relative z-10">
-            <p className="text-[11px] font-bold text-[#6D9B81] uppercase tracking-wider mb-0.5">Current Level</p>
-            <h3 className="text-lg font-extrabold text-[#1A365D]">Level 3</h3>
+            <p className="text-[11px] font-bold text-[#6D9B81] uppercase tracking-wider mb-0.5">Subjects started</p>
+            <h3 className="text-lg font-extrabold text-[#1A365D]">{studied} / {subjects.length}</h3>
           </div>
         </motion.div>
       </div>

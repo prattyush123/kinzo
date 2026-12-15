@@ -1,3 +1,7 @@
+import {achievements,recommendedGoals} from "../data/learningHighlights";
+import {FamilyLearning} from "../components/FamilyLearning";
+import {accountStore} from "../../auth/account";
+import {shareLearning} from "../../auth/family";
 import { GraduationCap, Award, Target, TrendingUp, BookOpen, ChevronRight, Brain, Play, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useState } from 'react';
@@ -51,19 +55,6 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
       };
     });
 
-  const achievements = [
-    { name: 'Math Champion', description: 'Completed 50 math challenges', date: '2 days ago', icon: '🏆', unlocked: true },
-    { name: 'Speed Reader', description: 'Read 10 books this month', date: '1 week ago', icon: '📚', unlocked: true },
-    { name: 'Quiz Master', description: 'Perfect score on 5 quizzes', date: '3 days ago', icon: '⭐', unlocked: true },
-    { name: 'Consistency Star', description: '7-day learning streak', date: 'Today', icon: '🔥', unlocked: true },
-  ];
-
-  const recommendedGoals = [
-    { title: 'Master Multiplication Tables', difficulty: 'Medium', points: 50, duration: '2 weeks', icon: '📐', color: 'from-[#4CA1D9] to-[#3A86FF]' },
-    { title: 'Learn 50 Python Concepts', difficulty: 'Easy', points: 30, duration: '1 week', icon: '💻', color: 'from-[#88BCA1] to-[#6D9B81]' },
-    { title: 'Complete Science Project', difficulty: 'Hard', points: 100, duration: '3 weeks', icon: '🧪', color: 'from-[#FF6B6B] to-[#EF233C]' },
-  ];
-
   const handleSubjectClick = (subjectId: string) => {
     if (onNavigateToSubject) {
       onNavigateToSubject(subjectId);
@@ -71,7 +62,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
   };
 
   const handleReflectionSubmit = (feedback: string) => {
-    console.log("Reflection submitted:", feedback);
+    accountStore.setItem("learning-reflection",feedback);void shareLearning(subjects).catch(()=>{});
     setShowReflection(false);
   };
 
@@ -155,6 +146,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           animate="show"
           className="px-6 pb-6 space-y-8"
         >
+          <FamilyLearning/>
           {/* Learning Streak Component container style enhancement */}
           <motion.div variants={itemVariants} className="relative group">
             <div className="absolute inset-0 bg-gradient-to-r from-[#FFD166]/20 to-[#FF6B6B]/20 rounded-[32px] blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />

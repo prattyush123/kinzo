@@ -1,17 +1,28 @@
+import {localDate} from "../data/academic.mjs";
+import {joinFamily} from "../../auth/family";
 import { useState,useEffect } from "react";
 import { accountStore, currentProfile, api, write, type Profile } from "../../auth/account";
 import { seal,open } from "../../auth/crypto.mjs";
 
-type Room={room:string,key:string,name:string};
+type Room={room:string,key:string,name:string,demoId?:string,email?:string,classSection?:string,rollNumber?:string};
 const categories=["Marks","Subject details","Attendance","Assignment","Notice","Activity","Report card","Study plan","Discipline"];
 const keyOf=(r:Room)=>crypto.subtle.importKey("raw",Uint8Array.from(atob(r.key),c=>c.charCodeAt(0)),"AES-GCM",false,["encrypt","decrypt"]);
 export const linkedStudents=():Room[]=>JSON.parse(accountStore.getItem("school-rooms")||"[]");
-export async function publishSchoolRecord(id:string,category:string,title:string,details:string,extra={}){
- const room=linkedStudents().find(r=>r.room===id);
- if(!room)throw Error("Student is not linked");
- const data=await seal(await keyOf(room),id,"entry",JSON.stringify({category,title,details,date:new Date().toISOString().slice(0,10),...extra}));
- await api("school/post",{room:id,data});
+type Publication={id:string,category:string,title:string,details:string,extra?:object};
+export async function publishBatch(items:Publication[]){
+ const rooms=new Map(linkedStudents().map(r=>[r.room,r]));
+ const date=localDate();
+ const entries=await Promise.all(items.map(async ({id,category,title,details,extra})=>{
+   const room=rooms.get(id);
+   if(!room)throw Error("Student is not linked");
+   const data=await seal(await keyOf(room),id,"entry",JSON.stringify({category,title,details,date,...extra}));
+   return {room:id,data};
+ }));
+ await api("school/batch",{entries});
  window.dispatchEvent(new Event("kinzo-school-published"));
+}
+export function publishSchoolRecord(id:string,category:string,title:string,details:string,extra={}){
+ return publishBatch([{id,category,title,details,extra}]);
 }
 export async function schoolAttendance(date:string){
  const groups=await Promise.all(linkedStudents().map(async room=>{
@@ -27,6 +38,7 @@ export function SchoolRecords({profile,expanded=false,category=""}:{profile:Prof
  const [index,choose]=useState(0),[show,toggle]=useState(admin||expanded||rooms.length>0),[inv,setInv]=useState(""),[message,msg]=useState(""),[busy,lock]=useState(false);
  const [loaded,setLoaded]=useState(false);
  const [rows,list]=useState<any[]>([]);
+ useEffect(()=>{const sync=()=>setRooms(linkedStudents());window.addEventListener("kinzo-roster",sync);return()=>window.removeEventListener("kinzo-roster",sync)},[]);
  const r=rooms[index];
  async function run(f:()=>Promise<void>){if(busy)return;lock(true);msg("");try{await f()}catch(e){msg(e instanceof Error?e.message:"Request failed")}finally{lock(false)}}
  async function remember(room:Room){const updated=[...rooms.filter(x=>x.room!==room.room),room];await write("school-rooms",JSON.stringify(updated));setRooms(updated);window.dispatchEvent(new Event("kinzo-roster"));choose(updated.length-1);setInv("")}
@@ -59,7 +71,7 @@ export function SchoolRecords({profile,expanded=false,category=""}:{profile:Prof
  {show&&<div className="grid gap-3 pt-3">{!r&&<p>{admin?"Create a student record to enter marks and attendance.":"Enter the invitation from your school to see published records."}</p>}
  <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const input=String(new FormData(form).get("input")).trim();run(async()=>{
    if(admin){const room={name:input,room:crypto.randomUUID(),key:btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))};await api("school/create",{room:room.room});await remember(room)}
-   else{const [room,token,key]=input.split(".");const entry={room, key,name:"Linked student"};await keyOf(entry);await api("school/join",{room,token});await remember(entry)}form.reset()
+   else{await joinFamily(input);setRooms(linkedStudents());choose(linkedStudents().length-1)}form.reset()
  })}}><input className={style} name="input" aria-label={admin?"Student name":"School invitation"} required placeholder={admin?"Student name":"Paste your school invitation"}/><button disabled={busy}>{admin?"Create student record":"Link record"}</button></form>
  {r&&<><select aria-label="Student record" className={style} value={index} onChange={e=>{choose(Number(e.target.value));setInv("")}}>{rooms.map((x,i)=><option key={x.room} value={i}>{x.name}</option>)}</select>
  {admin&&<button disabled={busy} onClick={()=>run(async()=>{
@@ -76,12 +88,12 @@ export function SchoolRecords({profile,expanded=false,category=""}:{profile:Prof
  await api("school/post",{room:r.room,data:await seal(await keyOf(r),r.room,"entry",JSON.stringify(entry))});form.reset();window.dispatchEvent(new Event("kinzo-school-published"));msg("Published")})}}>
  <select className={style} name="category" defaultValue={category||"Marks"} aria-label="Record type">{categories.map(x=><option key={x}>{x}</option>)}</select>
  <input className={style} name="title" placeholder="Subject or title" maxLength={120} required/><textarea className={style} name="details" placeholder="Score, attendance status or details" maxLength={3000} required/><button disabled={busy} className="bg-teal-800 text-white rounded-lg p-2">Publish record</button></form></>}
- {!loaded ? <p>Loading records…</p> : !rows.length && <p>No published records yet.</p>}<ul>{rows.filter(x=>!x.sample&&(admin||!category||category.split("|").includes(x.category))).map(x=><li className="border-b py-2" key={x.id}><small>{x.category} · {x.date}</small><h3 className="font-bold">{x.title}</h3><p className="whitespace-pre-wrap">{x.details}</p></li>)}</ul></>}
+ {!loaded ? <p>Loading records...</p> : !rows.length && <p>No published records yet.</p>}<ul>{rows.filter(x=>!x.sample&&(admin||!category||category.split("|").includes(x.category))).map(x=><li className="border-b py-2" key={x.id}><small>{x.category} · {x.date}</small><h3 className="font-bold">{x.title}</h3><p className="whitespace-pre-wrap">{x.details}</p></li>)}</ul></>}
  {message&&<p role="status">{message}</p>}</div>}</section>
 }
 
 export function linkedRecords(category:string,onBack:()=>void){
  const profile=currentProfile();
  if(!profile||!JSON.parse(accountStore.getItem("school-rooms")||"[]").length)return null;
- return <main className="p-4"><button onClick={onBack}>Back</button><SchoolRecords profile={profile} expanded category={category}/></main>;
+ return <main className="p-4"><button onClick={onBack}>Back</button>{category.includes("Report card")&&<button className="ml-4 print:hidden" onClick={()=>window.print()}>Print / Save PDF</button>}<SchoolRecords profile={profile} expanded category={category}/></main>;
 }

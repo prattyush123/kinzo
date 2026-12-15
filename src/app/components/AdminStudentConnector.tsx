@@ -1,13 +1,10 @@
+import {connectStudent} from "../../auth/account";
 import {linkedStudents,schoolAttendance,publishSchoolRecord} from "./SchoolRecords";
 import { useState, useEffect } from 'react';
 import { UserPlus, Users, Trash2, Loader2, Mail, User, BookOpen, Hash } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
-import { 
-  connectStudentToSchool, 
-  getConnectedStudents, 
-  type ConnectedStudent 
-} from '../utils/supabase/attendance';
+import type {ConnectedStudent} from "../utils/supabase/attendance";
 
 interface AdminStudentConnectorProps {
   adminId: string;
@@ -32,7 +29,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
   const loadStudents = async () => {
     setLoading(true);
     try {
-      const data = linkedStudents().map(r=>({id:r.room,student_id:r.room,student_name:r.name,student_email:"",status:"active",class_section:"",roll_number:"",connected_at:""}));
+      const data = linkedStudents().map(r=>({id:r.room,student_id:r.room,student_name:r.name+(r.demoId?" · Demo":""),student_email:r.email||"",status:"active",class_section:r.classSection||"",roll_number:r.rollNumber||"",connected_at:""}));
       setStudents(data);
     } catch (error) {
       console.error('Error loading students:', error);
@@ -50,24 +47,13 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
 
     setAdding(true);
     try {
-      const result = await connectStudentToSchool(
-        adminId,
-        uniqueCode.trim(),
-        classSection.trim() || undefined,
-        rollNumber.trim() || undefined
-      );
-
-      if (result.success) {
-        toast.success(`Student connected successfully!`);
-        setShowAddModal(false);
-        resetForm();
-        loadStudents();
-      } else {
-        toast.error(result.error || 'Failed to connect student');
-      }
+      await connectStudent(uniqueCode,classSection.trim(),rollNumber.trim());
+      toast.success("Student connected");
+      setShowAddModal(false);
+      resetForm();
     } catch (error: any) {
       console.error('Error adding student:', error);
-      toast.error('Failed to connect student');
+      toast.error(error?.message || 'Failed to connect student');
     } finally {
       setAdding(false);
     }
@@ -99,7 +85,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
             </p>
           </div>
           <button
-            onClick={() => {const panel=document.querySelector("details:has(.kinzo-family-records)") as HTMLDetailsElement;if(panel){panel.open=true;panel.scrollIntoView({block:"center"})}}}
+            onClick={() => setShowAddModal(true)}
             className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2 shadow-lg shadow-indigo-600/20"
           >
             <UserPlus className="w-5 h-5" />
@@ -152,7 +138,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
             Start connecting students to enable real-time attendance and marks synchronization
           </p>
           <button
-            onClick={() => {const panel=document.querySelector("details:has(.kinzo-family-records)") as HTMLDetailsElement;if(panel){panel.open=true;panel.scrollIntoView({block:"center"})}}}
+            onClick={() => setShowAddModal(true)}
             className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2"
           >
             <UserPlus className="w-5 h-5" />
@@ -261,7 +247,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                     type="text"
                     value={uniqueCode}
                     onChange={(e) => setUniqueCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. A1B2C3D4"
+                    placeholder="Paste the code from Student Home"
                     className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono uppercase tracking-wider"
                   />
                   <p className="text-xs text-slate-500 mt-1">

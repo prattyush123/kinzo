@@ -13,7 +13,7 @@ export async function api(route:string,body:unknown,slot=active?.profile.role as
 }
 export async function signIn(handle:string,password:string,register:boolean,role:string,fullName="",invite=""){
   handle=handle.trim().toLowerCase();
-  const {proof,key}=await keys(handle,password);
+  const {proof,key,studentCode,schoolKey}=await keys(handle,password);
   const profile:Profile=await api(register?"register":"login",{handle,proof,role,fullName,invite},role);
   const rows=await api("read",{owner:profile.id},profile.role);
   const values=await Promise.all(rows.map(async(row:any)=>[row.label,await open(key,profile.id,row.label,row.ciphertext)] as const));
@@ -21,6 +21,20 @@ export async function signIn(handle:string,password:string,register:boolean,role
   for(const [label,value] of values)cache.set(label,value);
   active={key,profile};
   cache.set("kinzo_current_user",JSON.stringify({...profile,email:""}));
+  if(profile.role==="child"){
+    const rooms=JSON.parse(cache.get("school-rooms")||"[]");
+    const room=rooms[0]||{room:profile.id,key:schoolKey,name:profile.name};
+    const {lookup,wrap}=await connectionKeys(studentCode);
+    const envelope=await seal(wrap,lookup,"school-room",JSON.stringify(room));
+    await api("school/student-code",{room:room.room,lookup,envelope});
+    if(!rooms.length)await write("school-rooms",JSON.stringify([room]));
+    cache.set("student-code",studentCode.match(/.{1,6}/g).join("-"));
+  }
+  if(profile.role==="admin"&&!cache.has("demo-roster-ready")){
+    const {seedDemoRoster}=await import("../app/data/seedDemoRoster");
+    await seedDemoRoster();
+    await write("demo-roster-ready","1");
+  }
   return profile;
 }
 export function write(label:string,value:string|null){
@@ -45,21 +59,34 @@ export async function logout(){
   await api("logout",{});
   active=null;cache.clear();location.replace("/");
 }
-window.fetch=async(input,init)=>{
-  const url=new URL(input instanceof Request?input.url:String(input),location.href);
-  if(!url.hostname.endsWith(".supabase.co"))return network(input,init);
-  if(!active||!url.pathname.endsWith("/kv"))return Response.json({error:"Connected service unavailable"},{status:503});
-  try{
-    const {action,key,value}=JSON.parse(String(init?.body||"{}"));
-    if(typeof key!=="string")return Response.json({error:"Invalid record"},{status:400});
-    const label="kv/"+key;
-    if(action==="get")return Response.json({value:JSON.parse(cache.get(label)??"null")});
-    if(action==="set")await write(label,JSON.stringify(value));
-    else if(action==="del")await write(label,null);
-    else return Response.json({error:"Unknown action"},{status:400});
-    return Response.json({success:true});
-  }catch{return Response.json({error:"Could not save record"},{status:500})}
-};
+export async function localKV({action,key,value}:{action:string,key:string,value?:unknown}){
+  if(!active)throw Error("Sign in to access account records");
+  const label="kv/"+key;
+  if(action==="get")return Response.json({value:JSON.parse(cache.get(label)??"null")});
+  if(action==="set")await write(label,JSON.stringify(value));
+  else if(action==="del")await write(label,null);
+  else throw Error("Unsupported record action");
+  return Response.json({success:true});
+}
 window.addEventListener("beforeunload",event=>{if(saveError)event.preventDefault()});
 
 export const currentProfile = () => active?.profile;
+
+async function connectionKeys(code:string){
+ const normalized=code.replace(/[\s-]/g,"").toUpperCase();
+ if(!/^[0-9A-F]{24}$/.test(normalized))throw Error("Enter the student code from Kinzo Home or Profile.");
+ const digest=(prefix:string)=>crypto.subtle.digest("SHA-256",new TextEncoder().encode(prefix+normalized));
+ const lookup=Array.from(new Uint8Array(await digest("Kinzo lookup/")),x=>x.toString(16).padStart(2,"0")).join("");
+ const wrap=await crypto.subtle.importKey("raw",await digest("Kinzo wrap/"),"AES-GCM",false,["decrypt","encrypt"]);
+ return {lookup,wrap};
+}
+export async function connectStudent(code:string,classSection:string,rollNumber:string){
+ const {lookup,wrap}=await connectionKeys(code);
+ const response=await api(currentProfile()?.role==="parent"?"school/connect-parent":"school/connect-student",{lookup});
+ const entry=JSON.parse(await open(wrap,lookup,"school-room",response.envelope));
+ const rooms=JSON.parse(cache.get("school-rooms")||"[]");
+ const previous=rooms.find((r:any)=>r.room===entry.room);
+ const student={...previous,...entry,name:response.name,email:response.email,classSection:classSection||previous?.classSection,rollNumber:rollNumber||previous?.rollNumber};
+ await write("school-rooms",JSON.stringify([...rooms.filter((r:any)=>r.room!==entry.room),student]));
+ window.dispatchEvent(new Event("kinzo-roster"));
+}

@@ -1,3 +1,4 @@
+import {accountStore,write} from "../../auth/account";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
@@ -7,20 +8,19 @@ import { ArrowLeft, Settings, Bus, BookOpen, CreditCard, Shield, Users, Server }
 import { toast } from "sonner";
 
 export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
-  const [plugins, setPlugins] = useState([
+  const [plugins, setPlugins] = useState(()=>[
     { id: "transport", name: "Transport Tracking", icon: Bus, enabled: true, desc: "Live bus tracking and geofencing alerts for parents.", color: "blue" },
     { id: "library", name: "Library Management", icon: BookOpen, enabled: false, desc: "Digital catalog, issue tracking, and automated fine calculation.", color: "green" },
     { id: "fees", name: "Fee Management", icon: CreditCard, enabled: true, desc: "Online payment gateway integration and receipt generation.", color: "purple" },
     { id: "safety", name: "Advanced Safety", icon: Shield, enabled: true, desc: "SOS, live location, and device telemetry sync.", color: "red" },
     { id: "community", name: "Parent Community", icon: Users, enabled: false, desc: "Forums and peer-to-parent chat groups.", color: "orange" },
-  ]);
+  ].map(p=>({...p,enabled:JSON.parse(accountStore.getItem("plugin-preferences")||"{}")[p.id]??p.enabled})));
 
-  const togglePlugin = (id: string) => {
-    setPlugins(prev => prev.map(p => p.id === id ? { ...p, enabled: !p.enabled } : p));
-    const plugin = plugins.find(p => p.id === id);
-    toast.success(`Module ${plugin?.name} ${!plugin?.enabled ? 'enabled' : 'disabled'} successfully. Config updated in Supabase.`);
+  const togglePlugin = async (id:string) => {
+    const next=plugins.map(p=>p.id===id?{...p,enabled:!p.enabled}:p);
+    try{await write("plugin-preferences",JSON.stringify(Object.fromEntries(next.map(p=>[p.id,p.enabled]))));setPlugins(next);toast.success("Preferences saved")}
+    catch{toast.error("Could not save preferences")}
   };
-
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between sticky top-0 z-10">
@@ -45,7 +45,7 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
           </div>
           <div>
             <h2 className="text-xl font-bold text-slate-800">Feature Toggle System</h2>
-            <p className="text-slate-500 text-sm">Enable or disable modules for your institution. Changes reflect immediately across all connected client applications via Supabase Realtime.</p>
+            <p className="text-slate-500 text-sm">Choose the module preferences for this administrator account.</p>
           </div>
         </div>
 

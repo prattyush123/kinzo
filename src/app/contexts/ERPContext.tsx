@@ -1,6 +1,6 @@
+import {localKV} from "../../auth/account";
 import { accountStore } from "../../auth/account";
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
 
 // Types
 export interface Student {
@@ -272,26 +272,11 @@ export function ERPProvider({ children }: { children: ReactNode }) {
       try {
         const studentId = 'STD-1042'; // Typically derived from logged in user/child
         const [attRes, acRes, annRes, smartPlanRes, discRes] = await Promise.all([
-          fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'get', key: 'erp_attendance' })
-          }),
-          fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'get', key: 'erp_academics' })
-          }),
-          fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'get', key: 'erp_announcements' })
-          }),
-          fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'get', key: `erp_smart_plan_${studentId}` })
-          }),
-          fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
-            body: JSON.stringify({ action: 'get', key: `erp_discipline_${studentId}` })
-          })
+          localKV({ action: 'get', key: 'erp_attendance' }),
+          localKV({ action: 'get', key: 'erp_academics' }),
+          localKV({ action: 'get', key: 'erp_announcements' }),
+          localKV({ action: 'get', key: `erp_smart_plan_${studentId}` }),
+          localKV({ action: 'get', key: `erp_discipline_${studentId}` })
         ]);
 
         const attData = await attRes.json();

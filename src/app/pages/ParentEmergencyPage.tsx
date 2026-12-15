@@ -1,8 +1,8 @@
+import {currentSOS,resolveSOS} from "../../auth/family";
 import { useState, useEffect } from 'react';
 import { MapPin, AlertTriangle, Phone, ShieldAlert, Navigation, ChevronLeft, BatteryMedium, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ParentBottomNavbar } from '../components/ParentBottomNavbar';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { EmergencyLiveChat } from '../components/EmergencyLiveChat';
 
 interface ParentEmergencyPageProps {
@@ -17,10 +17,7 @@ export function ParentEmergencyPage({ onTabChange, onBack }: ParentEmergencyPage
   useEffect(() => {
     const checkSOS = async () => {
       try {
-        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/sos/status`, {
-          headers: { Authorization: `Bearer ${publicAnonKey}` }
-        });
-        const data = await res.json();
+        const data=await currentSOS();
         if (data.active) {
           setActiveSOS(data);
         } else {
@@ -103,14 +100,11 @@ export function ParentEmergencyPage({ onTabChange, onBack }: ParentEmergencyPage
               <div className="bg-black/20 rounded-xl p-4 flex justify-between items-center">
                 <div className="flex items-center gap-2 text-white">
                   <MapPin className="w-5 h-5 text-red-300" />
-                  <span className="font-bold">Live Location Shared</span>
+                  <span className="font-bold">In-app alert received</span>
                 </div>
                 <button 
                   onClick={async () => {
-                    await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/sos/resolve`, {
-                      method: 'POST',
-                      headers: { Authorization: `Bearer ${publicAnonKey}` }
-                    });
+                    try{await resolveSOS(activeSOS)}catch{window.alert("Could not resolve alert");return}
                     setActiveSOS(null);
                   }}
                   className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg font-bold text-sm transition"

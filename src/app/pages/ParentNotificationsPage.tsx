@@ -1,8 +1,8 @@
+import {schoolNotifications} from "../../auth/family";
 import { accountStore } from "../../auth/account";
 import { useState, useEffect } from 'react';
 import { ChevronLeft, Bell, BookOpen, UserCircle, Calendar, ShieldAlert, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { projectId, publicAnonKey } from "../utils/supabase/info";
 
 interface ParentNotificationsPageProps {
   onTabChange: (tab: string) => void;
@@ -12,106 +12,14 @@ interface ParentNotificationsPageProps {
 export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificationsPageProps) {
   const [filter, setFilter] = useState('all');
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [readTo,setReadTo]=useState(Number(accountStore.getItem("notifications-read-to")||0));
   const [loading, setLoading] = useState(true);
-  const [childId, setChildId] = useState<string | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
-
-  const defaultNotifications = [
-    { id: 1, type: 'academic', title: 'New Math Assignment', desc: 'Fractions worksheet is due tomorrow.', time: '2 hours ago', iconName: 'BookOpen', color: 'text-blue-500', bg: 'bg-blue-50' },
-    { id: 2, type: 'attendance', title: 'Marked Present', desc: 'Child marked present in homeroom.', time: 'Today, 8:15 AM', iconName: 'Calendar', color: 'text-emerald-500', bg: 'bg-emerald-50' },
-    { id: 3, type: 'system', title: 'Device Battery Low', desc: 'Child\'s device is at 15% battery.', time: 'Yesterday', iconName: 'ShieldAlert', color: 'text-red-500', bg: 'bg-red-50' },
-  ];
-
-  const fetchNotifications = async (id: string) => {
-    try {
-      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ action: 'get', key: `notifications_${id}` }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.value && Array.isArray(data.value)) {
-          setNotifications(data.value);
-          return;
-        }
-      }
-      // Use default notifications if service unavailable or no data
-      setNotifications(defaultNotifications);
-    } catch (err) {
-      console.log("Using default notifications");
-      setNotifications(defaultNotifications);
-    }
-  };
-
-  useEffect(() => {
-    const initData = async () => {
-      try {
-        const storedUser = accountStore.getItem("kinzo_current_user");
-        if (!storedUser) return;
-        const user = JSON.parse(storedUser);
-
-        const res = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/kv`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-          body: JSON.stringify({ action: 'get', key: `connection_parent:${user.id}` }),
-        });
-        if (res.ok) {
-          const parentRes = await res.json();
-
-          if (parentRes.value && parentRes.value.length > 0) {
-            const id = parentRes.value[0];
-            setChildId(id);
-            await fetchNotifications(id);
-          }
-        } else {
-          setNotifications(defaultNotifications);
-        }
-      } catch (err) {
-        console.log("Using default notification state");
-        setNotifications(defaultNotifications);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    initData();
-  }, []);
-
-  // Background Sync Simulation
-  useEffect(() => {
-    if (!childId) return;
-    const interval = setInterval(() => {
-      fetchNotifications(childId);
-    }, 10000); // poll every 10 seconds for real background sync
-    return () => clearInterval(interval);
-  }, [childId]);
-
-  const simulatePush = async () => {
-    if (!childId) return;
-    setIsSimulating(true);
-    try {
-      const types = [
-        { type: 'teacher', title: 'Message from Ms. Davis', desc: 'Great participation in science class today!', iconName: 'UserCircle', color: 'text-purple-500', bg: 'bg-purple-50' },
-        { type: 'academic', title: 'Grade Update', desc: 'Math Pop Quiz graded: A-', iconName: 'BookOpen', color: 'text-blue-500', bg: 'bg-blue-50' },
-        { type: 'system', title: 'Geo-fence Alert', desc: 'Child arrived at School safely.', iconName: 'ShieldAlert', color: 'text-emerald-500', bg: 'bg-emerald-50' }
-      ];
-      const randomNotif = types[Math.floor(Math.random() * types.length)];
-      
-      await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-36a606d5/notifications/push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicAnonKey}` },
-        body: JSON.stringify({ childId, notification: randomNotif }),
-      });
-      
-      await fetchNotifications(childId);
-    } catch (error) {
-      console.log("Push notification service unavailable");
-    } finally {
-      setIsSimulating(false);
-    }
-  };
-
+  useEffect(()=>{
+    let alive=true,busy=false;
+    async function refresh(){if(busy)return;busy=true;try{const items=await schoolNotifications();if(alive)setNotifications(items)}catch{}finally{busy=false;if(alive)setLoading(false)}}
+    refresh();const timer=setInterval(refresh,4000);
+    return()=>{alive=false;clearInterval(timer)};
+  },[]);
   const getIcon = (name: string) => {
     switch (name) {
       case 'BookOpen': return BookOpen;
@@ -146,7 +54,7 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
           </button>
           <h1 className="text-xl font-bold text-gray-800 ml-2">Notifications Feed</h1>
         </div>
-        <button className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
+        <button onClick={()=>{const latest=Math.max(readTo,...notifications.map(n=>n.id));setReadTo(latest);accountStore.setItem("notifications-read-to",String(latest))}} className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
           <CheckCircle2 className="w-4 h-4" /> Mark read
         </button>
       </div>
@@ -187,10 +95,10 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start mb-1">
-                      <h3 className="font-bold text-gray-800 truncate pr-2">{notif.title}</h3>
+                      <h3 className="font-bold text-gray-800 truncate pr-2">{notif.title}{notif.id>readTo && <small className="ml-2 text-indigo-600">New</small>}</h3>
                       <span className="text-[10px] font-bold text-gray-400 whitespace-nowrap shrink-0">{notif.time}</span>
                     </div>
-                    <p className="text-sm text-gray-500 leading-snug">{notif.desc}</p>
+                    <p className="text-xs font-semibold text-teal-800">{notif.student}</p><p className="text-sm text-gray-500 leading-snug">{notif.desc}</p>
                   </div>
                 </motion.div>
               );
@@ -204,14 +112,7 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
             </div>
           )}
           
-          <button 
-            onClick={simulatePush} 
-            disabled={isSimulating}
-            className="w-full mt-6 flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold py-3 rounded-xl transition border border-indigo-200"
-          >
-            {isSimulating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Trigger Edge Function Push
-          </button>
+
         </div>
       </div>
     </div>

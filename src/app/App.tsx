@@ -1,10 +1,9 @@
-import {SchoolRecords} from "./components/SchoolRecords";
+import {lazy} from "react";
+
 import { logout, type Profile } from "../auth/account";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Toaster } from "./components/ui/sonner";
-import { projectId, publicAnonKey } from "./utils/supabase/info";
-import { supabase } from "./utils/supabase/client";
 import { FloatingAIChatbot } from "./components/FloatingAIChatbot";
 import { SOSButton } from "./components/SOSButton";
 import {
@@ -13,9 +12,9 @@ import {
 } from "./components/NotificationSystem";
 import { ERPProvider } from "./contexts/ERPContext";
 import { LoginPage } from "./pages/LoginPage";
-import { ParentDashboard } from "./pages/ParentDashboard";
+const ParentDashboard=lazy(()=>import("./pages/ParentDashboard").then(m=>({default:m.ParentDashboard})));
 import { ParentCommunityPage } from "./pages/ParentCommunityPage";
-import { AIStudyPlannerPage } from "./pages/AIStudyPlannerPage";
+const AIStudyPlannerPage=lazy(()=>import("./pages/AIStudyPlannerPage").then(m=>({default:m.AIStudyPlannerPage})));
 import { GrowthTimelinePage } from "./pages/GrowthTimelinePage";
 import { SkillDetailPage } from "./pages/SkillDetailPage";
 import { SubjectDetailPage } from "./pages/SubjectDetailPage";
@@ -31,10 +30,10 @@ import { BottomNavbar } from "./components/BottomNavbar";
 import { DreamToSkillPage } from "./pages/DreamToSkillPage";
 import { ScreenTimePage } from "./pages/ScreenTimePage";
 import { TimetablePage } from "./pages/TimetablePage";
-import { HealthChartPage } from "./pages/HealthChartPage";
+const HealthChartPage=lazy(()=>import("./pages/HealthChartPage").then(m=>({default:m.HealthChartPage})));
 import { FocusTrackerPage } from "./pages/FocusTrackerPage";
 import { LearningPage } from "./pages/LearningPage";
-import { HealthPage } from "./pages/HealthPage";
+const HealthPage=lazy(()=>import("./pages/HealthPage").then(m=>({default:m.HealthPage})));
 import { EmergencyPage } from "./pages/EmergencyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ERPPage } from "./pages/ERPPage";
@@ -42,17 +41,16 @@ import { AttendancePage } from "./pages/AttendancePage";
 import { AcademicsPage } from "./pages/AcademicsPage";
 import { ActivitiesPage } from "./pages/ActivitiesPage";
 import { TeacherChatPage } from "./pages/TeacherChatPage";
-import { AccountLinkingPage } from "./pages/AccountLinkingPage";
 import { LearningProvider, useLearning } from "./contexts/LearningContext";
-import { AdminDashboard } from "./pages/AdminDashboard";
+const AdminDashboard=lazy(()=>import("./pages/AdminDashboard").then(m=>({default:m.AdminDashboard})));
 import { ChildAIChatPage } from "./pages/ChildAIChatPage";
 import { OfflineIndicator } from "./components/OfflineIndicator";
-import { StudyRoomPage } from "./pages/StudyRoomPage";
+const StudyRoomPage=lazy(()=>import("./pages/StudyRoomPage").then(m=>({default:m.StudyRoomPage})));
 import { AssignmentsPage } from "./pages/AssignmentsPage";
 import { LiveLocationPage } from "./pages/LiveLocationPage";
 import { ReportCardPage } from "./pages/ReportCardPage";
-import { AnalyticsDashboard } from "./pages/AnalyticsDashboard";
-import { AdminPluginSettings } from "./pages/AdminPluginSettings";
+const AnalyticsDashboard=lazy(()=>import("./pages/AnalyticsDashboard").then(m=>({default:m.AnalyticsDashboard})));
+const AdminPluginSettings=lazy(()=>import("./pages/AdminPluginSettings").then(m=>({default:m.AdminPluginSettings})));
 
 type Page =
   | "home"
@@ -91,7 +89,7 @@ export default function App({profile}: {profile: Profile}) {
     <ERPProvider>
       <LearningProvider>
         <OfflineIndicator />
-        {profile.role !== "admin" && <SchoolRecords profile={profile}/>}
+
         <MainApp profile={profile} />
       </LearningProvider>
     </ERPProvider>
@@ -103,8 +101,6 @@ function MainApp({profile}: {profile: Profile}) {
   const [currentPage, setCurrentPage] = useState<Page>("home");
   const {role: userRole, id: currentUserId, name: currentUserName} = profile;
   const currentUserEmail = "";
-  const [isLinked, setIsLinked] = useState<boolean | null>(null);
-  const [skipLinking, setSkipLinking] = useState<boolean>(false);
   const [selectedSkill, setSelectedSkill] = useState<any>(null);
   const [selectedSubjectId, setSelectedSubjectId] = useState<
     string | null
@@ -225,20 +221,6 @@ function MainApp({profile}: {profile: Profile}) {
       toggleLessonComplete(selectedSubjectId, selectedCourseId, lessonId);
     }
   };
-
-  // Show account linking page if not linked and not skipped (only for child/parent)
-  if (isLinked === false && !skipLinking && currentUserId && (userRole === 'child' || userRole === 'parent')) {
-    return (
-      <AccountLinkingPage 
-        userId={currentUserId} 
-        userRole={userRole as "child" | "parent"} 
-        userName={currentUserName}
-        userEmail={currentUserEmail}
-        onLinked={() => setIsLinked(true)} 
-        onSkip={() => setSkipLinking(true)} 
-      />
-    );
-  }
 
   return (
     <>
@@ -747,6 +729,7 @@ function MainApp({profile}: {profile: Profile}) {
             <GreetingBanner userName={currentUserName} />
 
             {/* Quick Stats */}
+            <p className="mb-2 text-sm font-semibold text-slate-600">Wellbeing preview · Sample data</p>
             <QuickStats />
 
             {/* Focus Tracker */}

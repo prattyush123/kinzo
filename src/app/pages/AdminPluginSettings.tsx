@@ -2,7 +2,7 @@ import {accountStore,write} from "../../auth/account";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
-import { Badge } from "../components/ui/badge";
+import {Toaster} from "../components/ui/sonner";
 import { Switch } from "../components/ui/switch";
 import { ArrowLeft, Settings, Bus, BookOpen, CreditCard, Shield, Users, Server } from "lucide-react";
 import { toast } from "sonner";
@@ -22,20 +22,17 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
     catch{toast.error("Could not save preferences")}
   };
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="k-config min-h-screen bg-slate-50"><Toaster/>
       <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={onBack}>
+          <Button variant="ghost" size="icon" aria-label="Back to admin" onClick={onBack}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
             <h1 className="font-bold text-lg leading-tight">School Configurations</h1>
-            <p className="text-xs text-muted-foreground">Modular Plugin Architecture</p>
+            <p className="text-xs text-muted-foreground">Module preferences</p>
           </div>
         </div>
-        <Badge variant="outline" className="bg-slate-100 flex items-center gap-1">
-          <Server className="w-3 h-3" /> Sync Active
-        </Badge>
       </div>
 
       <div className="p-4 max-w-4xl mx-auto mt-4 space-y-6">
@@ -44,8 +41,8 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
             <Settings className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-800">Feature Toggle System</h2>
-            <p className="text-slate-500 text-sm">Choose the module preferences for this administrator account.</p>
+            <h2 className="text-xl font-bold text-slate-800">Module settings</h2>
+            <p className="text-slate-500 text-sm">These choices are saved to your account. External services are not connected in this prototype.</p>
           </div>
         </div>
 
@@ -53,28 +50,24 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
           {plugins.map((plugin) => {
             const Icon = plugin.icon;
             return (
-              <Card key={plugin.id} className={`border-l-4 ${plugin.enabled ? `border-l-${plugin.color}-500` : 'border-l-slate-300 opacity-70'} transition-all`}>
+              <Card key={plugin.id} className={`border-l-4 ${plugin.enabled ? 'border-l-teal-600' : 'border-l-slate-300'} transition-all`}>
                 <CardHeader className="pb-2">
-                  <div className="flex justify-between items-start">
+                  <div className="flex justify-between items-center gap-2">
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${plugin.enabled ? `bg-${plugin.color}-100 text-${plugin.color}-600` : 'bg-slate-100 text-slate-500'}`}>
+                      <div className={`p-2 rounded-lg ${plugin.enabled ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-500'}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <CardTitle className="text-base">{plugin.name}</CardTitle>
                     </div>
-                    <Switch 
+                    <Switch aria-label={plugin.name}
                       checked={plugin.enabled} 
                       onCheckedChange={() => togglePlugin(plugin.id)} 
-                      className={`data-[state=checked]:bg-${plugin.color}-500`}
+                      className="data-[state=checked]:bg-teal-700"
                     />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <CardDescription className="text-sm mt-1">{plugin.desc}</CardDescription>
-                  <div className="mt-3 flex items-center gap-2 text-xs">
-                    <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                    <span className="text-slate-500 font-mono">DB Table: public.{plugin.id}_configs</span>
-                  </div>
                 </CardContent>
               </Card>
             );

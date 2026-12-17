@@ -6,7 +6,6 @@ import {shareLearning} from "../../auth/family";
 import { GraduationCap, Award, Target, TrendingUp, BookOpen, ChevronRight, Brain, Play, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useState } from 'react';
-import { BottomNavbar } from '../components/BottomNavbar';
 import { LearningStreakCard } from '../components/LearningStreakCard';
 import { WeeklyLearningGraph } from '../components/WeeklyLearningGraph';
 import { SkillRadarChart } from '../components/SkillRadarChart';
@@ -81,19 +80,19 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
       {/* Animated Background Gradients */}
       <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-gradient-to-br from-[#4CA1D9]/20 to-[#88BCA1]/20 rounded-full blur-3xl opacity-60 mix-blend-multiply animate-blob" />
       <div className="absolute top-[20%] right-[-10%] w-[40vw] h-[40vw] bg-gradient-to-bl from-[#FFD97D]/20 to-[#FF6B6B]/20 rounded-full blur-3xl opacity-60 mix-blend-multiply animate-blob animation-delay-2000" />
-      
-      <div className="max-w-lg mx-auto relative z-10">
+
+      <div className="k-study max-w-5xl mx-auto relative z-10">
         {/* Dynamic Header */}
-        <motion.div 
+        <motion.div
           initial={{ y: -50, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="relative overflow-hidden bg-white/60 backdrop-blur-xl border-b border-white/40 p-8 pb-10 rounded-b-[40px] shadow-lg mb-6"
+          className="k-learn-title relative overflow-hidden bg-white/60 backdrop-blur-xl border-b border-white/40 p-8 pb-10 rounded-b-[40px] shadow-lg mb-6"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-[#4CA1D9]/10 to-[#88BCA1]/10" />
-          
+
           <div className="relative z-10 flex items-center justify-between gap-4 mb-8">
             <div className="flex items-center gap-4">
-              <motion.div 
+              <motion.div
                 whileHover={{ rotate: 180, scale: 1.1 }}
                 transition={{ duration: 0.5, type: "spring" }}
                 className="bg-white p-3.5 rounded-2xl shadow-[0_8px_30px_rgba(76,161,217,0.2)] border border-slate-100"
@@ -105,36 +104,36 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
                 <p className="text-sm text-slate-500 font-medium mt-0.5">Level up your skills</p>
               </div>
             </div>
-            
+
             {/* Interactive Reflection Button */}
             <motion.button
               whileHover={{ scale: 1.1, rotate: 10 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => setShowReflection(true)}
-              className="relative group bg-white p-3.5 rounded-full shadow-[0_8px_30px_rgba(136,188,161,0.2)] border border-slate-100"
+              aria-label="Open daily reflection" onClick={() => setShowReflection(true)}
+              className="relative group overflow-hidden bg-white p-3.5 rounded-full shadow-[0_8px_30px_rgba(136,188,161,0.2)] border border-slate-100"
             >
               <motion.div
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
                 className="absolute inset-0 bg-[#88BCA1]/20 rounded-full blur-md"
               />
-              <Brain className="w-5 h-5 text-[#88BCA1] relative z-10 group-hover:text-[#4CA1D9] transition-colors" />
+              <Brain className="w-5 h-5 text-teal-800 relative z-10 group-hover:text-[#4CA1D9] transition-colors" />
             </motion.button>
           </div>
-          
+
           {/* Interactive Stats Summary */}
           <div className="relative z-10 grid grid-cols-3 gap-4">
             {[
-              { label: 'Subjects', value: subjects.length, color: 'text-[#4CA1D9]' },
-              { label: 'Trophies', value: trophies.length, color: 'text-[#88BCA1]' },
-              { label: 'Total XP', value: xp, color: 'text-[#FFD166]' }
+              { label: 'Subjects', value: subjects.length, color: 'text-[#226998]' },
+              { label: 'Trophies', value: trophies.length, color: 'text-[#177461]' },
+              { label: 'Total XP', value: xp, color: 'text-[#99600c]' }
             ].map((stat, i) => (
               <motion.div
                 key={i}
                 whileHover={{ y: -5, scale: 1.05 }}
-                className="bg-white/80 backdrop-blur-md border border-white rounded-2xl p-4 text-center shadow-sm cursor-pointer group"
+                className="bg-white/80 backdrop-blur-md border border-white rounded-2xl p-4 text-center shadow-sm group"
               >
-                <motion.p 
+                <motion.p
                   initial={{ opacity: 0, scale: 0.5 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.1 + 0.3 }}
@@ -150,17 +149,17 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           </div>
         </motion.div>
 
-        <motion.div 
+        <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="px-6 pb-6 space-y-8"
+          className="k-learning-body px-6 pb-6 space-y-8"
         >
           <FamilyLearning/>
           {/* Learning Streak Component container style enhancement */}
           <motion.div variants={itemVariants} className="relative group">
             <div className="absolute inset-0 bg-gradient-to-r from-[#FFD166]/20 to-[#FF6B6B]/20 rounded-[32px] blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            <LearningStreakCard 
+            <LearningStreakCard
               streakDays={streak}
               totalXP={xp}
               currentLevel={Math.floor(xp/200)+1}
@@ -173,7 +172,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           {currentlyWorkingOn.length > 0 && (
             <motion.div variants={itemVariants}>
               <h3 className="text-slate-800 font-extrabold tracking-tight mb-4 flex items-center gap-2 text-lg">
-                <motion.div 
+                <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
                   className="bg-gradient-to-br from-[#4CA1D9] to-[#3A86FF] p-1.5 rounded-xl shadow-md"
@@ -200,7 +199,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
                         <h4 className="text-slate-800 font-extrabold text-lg">{item.skill}</h4>
                         <p className="text-sm font-medium text-slate-500 mt-0.5">{item.module}</p>
                       </div>
-                      <motion.div 
+                      <motion.div
                         whileHover={{ scale: 1.1, backgroundColor: "#4CA1D9", color: "#fff" }}
                         className="bg-white p-2.5 rounded-full shadow-sm text-slate-400 border border-slate-100 transition-colors"
                       >
@@ -208,13 +207,13 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
                       </motion.div>
                     </div>
                     <div className="bg-slate-100 rounded-full h-3 overflow-hidden shadow-inner relative z-10">
-                      <motion.div 
+                      <motion.div
                         initial={{ width: 0 }}
                         whileInView={{ width: `${item.progress}%` }}
                         transition={{ duration: 1.5, ease: "easeOut" }}
                         className={`h-full bg-gradient-to-r ${item.color} rounded-full relative`}
                       >
-                        <motion.div 
+                        <motion.div
                           animate={{ x: ["0%", "100%"] }}
                           transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
                           className="absolute top-0 bottom-0 left-0 w-full bg-gradient-to-r from-transparent via-white/30 to-transparent"
@@ -234,7 +233,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           {/* Subject Hub */}
           <motion.div variants={itemVariants}>
             <h3 className="text-slate-800 font-extrabold tracking-tight mb-4 flex items-center gap-2 text-lg">
-              <motion.div 
+              <motion.div
                 whileHover={{ rotate: 15 }}
                 className="bg-gradient-to-br from-[#88BCA1] to-[#6D9B81] p-1.5 rounded-xl shadow-md"
               >
@@ -253,12 +252,12 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
                   onClick={() => handleSubjectClick(subject.id)}
                   className="bg-white/60 backdrop-blur-xl border border-white/80 rounded-[28px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] cursor-pointer group relative overflow-hidden"
                 >
-                  <motion.div 
+                  <motion.div
                     animate={hoveredSubject === subject.id ? { scale: 1.5, opacity: 0.1 } : { scale: 1, opacity: 0 }}
                     className={`absolute inset-0 bg-gradient-to-br ${subject.color} transition-all duration-300 rounded-full blur-2xl`}
                   />
-                  
-                  <motion.div 
+
+                  <motion.div
                     animate={hoveredSubject === subject.id ? { y: -5 } : { y: 0 }}
                     className={`text-4xl bg-gradient-to-br ${subject.color} p-4 rounded-[20px] mb-4 text-center shadow-lg relative z-10`}
                   >
@@ -266,7 +265,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
                   </motion.div>
                   <h4 className="text-slate-800 font-extrabold text-[15px] text-center relative z-10">{subject.name}</h4>
                   <p className="text-xs font-bold text-slate-400 text-center mt-1 relative z-10">{subject.courses.length} Quests</p>
-                  
+
                   <div className="mt-5 relative z-10">
                     <div className="h-2 bg-slate-100/50 rounded-full overflow-hidden shadow-inner backdrop-blur-sm">
                       <motion.div
@@ -290,7 +289,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
             onClick={onNavigateToDreamToSkill}
             className="w-full bg-gradient-to-r from-[#3A86FF] via-[#4CA1D9] to-[#88BCA1] text-white rounded-[28px] p-1 shadow-[0_15px_40px_rgba(58,134,255,0.3)] relative overflow-hidden group"
           >
-            <motion.div 
+            <motion.div
               animate={{ x: ["0%", "200%"] }}
               transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
               className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12"
@@ -330,14 +329,14 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
 
         <AnimatePresence>
           {showReflection && (
-            <ReflectionFeedback 
+            <ReflectionFeedback
               onClose={() => setShowReflection(false)}
               onSubmit={handleReflectionSubmit}
             />
           )}
         </AnimatePresence>
 
-        <BottomNavbar activeTab="learning" onTabChange={onTabChange} />
+
       </div>
     </div>
   );

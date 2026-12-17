@@ -46,7 +46,7 @@ export function AnalyticsDashboard({onBack}:{onBack:()=>void}){
     {error?<p role="alert">Could not read school records. Select Refresh to try again.</p>:!records?<p role="status">Calculating results...</p>:<>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[
       ["Students",records.length],["Published marks",marks.length],["Attendance · "+month,total?Math.round(present*100/total)+"%":"No records"]
-    ].map(([title,n])=><div key={title} className="rounded-3xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-600">{title}</p><strong className="text-2xl text-teal-800">{n}</strong></div>)}</div>
+    ].map(([title,n])=><div key={title} className="last:col-span-2 sm:last:col-span-1 rounded-3xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-600">{title}</p><strong className="text-2xl text-teal-800">{n}</strong></div>)}</div>
     <section className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
       <h2 className="text-xl font-extrabold">Average by subject</h2>
       <p className="text-sm text-slate-600">Each published result counts once, as a percentage of its maximum. Corrections replace earlier scores.</p>
@@ -54,7 +54,7 @@ export function AnalyticsDashboard({onBack}:{onBack:()=>void}){
       {[...bySubject].map(([name,scores])=>{
         const mean=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
         return <div key={name}><div className="flex justify-between gap-2 font-bold"><span className="min-w-0 break-words">{name} ({scores.length})</span>{mean}%</div>
-         <progress className="w-full accent-teal-600" aria-label={name} max={100} value={mean}/></div>
+         <progress className="k-mean w-full" aria-label={name} max={100} value={mean}/></div>
       })}
     </section></>}
    </div>

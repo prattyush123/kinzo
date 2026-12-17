@@ -1,6 +1,5 @@
 import {useEffect,useState} from "react";
 import {FamilyInfo,panel} from "../components/FamilyInfo";
-import {ParentBottomNavbar} from "../components/ParentBottomNavbar";
 import {currentSOS,resolveSOS} from "../../auth/family";
 export function ParentEmergencyPage({onBack,onTabChange}:{onBack:()=>void,onTabChange:(t:string)=>void}){
  const [alert,setAlert]=useState<any>(),[error,fail]=useState("");
@@ -14,6 +13,6 @@ export function ParentEmergencyPage({onBack,onTabChange}:{onBack:()=>void,onTabC
    <h1 className="text-2xl font-bold">Family alerts</h1>
    {error?<p role="alert">{error}</p>:alert?.active?<><p>{alert.childName} · {new Date(alert.timestamp).toLocaleString()}</p>
    <button className="rounded-xl bg-rose-700 p-3 text-white" onClick={async()=>{try{await resolveSOS(alert);setAlert(null)}catch{fail("Could not resolve. Check the latest alert.")}}}>Resolve</button></>:<p>{alert?"No active in-app alerts":"Checking alerts…"}</p>}
-  </section><FamilyInfo kind="position"/><ParentBottomNavbar activeTab="parent-emergency" onTabChange={onTabChange}/>
+  </section><FamilyInfo kind="position"/>
  </main>
 }

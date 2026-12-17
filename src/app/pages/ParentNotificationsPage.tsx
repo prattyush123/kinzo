@@ -90,7 +90,7 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
                   className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex gap-4 relative overflow-hidden group hover:shadow-md transition-shadow"
                 >
                   {notif.type === 'system' && <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>}
-                  
+
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${notif.bg || 'bg-gray-100'}`}>
                     <Icon className={`w-6 h-6 ${notif.color || 'text-gray-500'}`} />
                   </div>
@@ -105,14 +105,14 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
               );
             })}
           </AnimatePresence>
-          
+
           {filteredNotifications.length === 0 && (
             <div className="text-center py-12">
               <Bell className="w-12 h-12 text-gray-300 mx-auto mb-3" />
               <p className="text-gray-500 font-medium">No new notifications</p>
             </div>
           )}
-          
+
 
         </div>
       </div>

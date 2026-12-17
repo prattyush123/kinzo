@@ -61,7 +61,7 @@ export function ChildAIChatPage({ onBack, userName }: ChildAIChatPageProps) {
       {/* Header */}
       <div className="bg-white/80 backdrop-blur-xl sticky top-0 z-30 px-6 py-4 flex items-center justify-between shadow-sm border-b border-[#E0F2FE]">
         <div className="flex items-center">
-          <button onClick={onBack} className="p-2 -ml-2 hover:bg-[#E0F2FE] rounded-full transition">
+          <button aria-label="Back from Ava" onClick={onBack} className="p-3 -ml-2 hover:bg-[#E0F2FE] rounded-full transition">
             <ChevronLeft className="w-6 h-6 text-[#0369A1]" />
           </button>
           <div className="ml-2 flex items-center gap-3">
@@ -139,9 +139,9 @@ export function ChildAIChatPage({ onBack, userName }: ChildAIChatPageProps) {
                     handleSend(inputValue);
                   }
                 }}
-                placeholder="Ask about a study topic"
+                aria-label="Study question" placeholder="Ask about a study topic"
 
-                className="flex-1 bg-transparent border-none focus:ring-0 resize-none py-3.5 px-5 max-h-32 text-sm font-medium text-[#0F172A] placeholder-[#94A3B8]"
+                className="flex-1 min-w-0 bg-transparent border-none focus:ring-0 resize-none py-3.5 px-5 max-h-32 text-sm font-medium text-[#0F172A] placeholder-slate-600"
                 rows={1}
               />
             </div>

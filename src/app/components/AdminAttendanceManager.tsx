@@ -115,10 +115,10 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
 
   const getStatusColor = (status: 'present' | 'absent' | 'late' | 'holiday') => {
     switch (status) {
-      case 'present': return 'bg-emerald-500';
-      case 'absent': return 'bg-rose-500';
+      case 'present': return 'bg-emerald-700';
+      case 'absent': return 'bg-rose-700';
       case 'holiday': return 'bg-sky-600';
-      case 'late': return 'bg-amber-500';
+      case 'late': return 'bg-amber-800';
       default: return 'bg-slate-300';
     }
   };
@@ -162,19 +162,19 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
   const lateCount = Object.values(attendance).filter(s => s === 'late').length;
 
   return (
-    <div className="space-y-6">
+    <div className="k-register space-y-6">
       {/* Header Controls */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-slate-800 mb-1">Attendance Management</h2>
-            <p className="text-sm text-slate-500">Mark daily attendance and sync in real-time</p>
+            <p className="text-sm text-slate-500">Choose a date and mark each student. Save to update linked families.</p>
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
               <Calendar className="w-4 h-4 text-slate-500" />
               <input
-                type="date"
+                aria-label="Attendance date" type="date"
                 disabled={saving} value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 max={localDate()}
@@ -230,7 +230,7 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
                   key={student.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
+                  transition={{ delay: Math.min(index,4)*0.025 }}
                   className="border-b border-slate-100 hover:bg-slate-50"
                 >
                   <td className="p-4">
@@ -257,12 +257,12 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
                           onClick={() => handleStatusChange(student.student_id, status)}
                           className={`p-2 rounded-lg transition-all ${
                             attendance[student.student_id] === status
-                              ? `${getStatusColor(status)} text-white shadow-md scale-110`
+                              ? `${getStatusColor(status)} text-white shadow-sm`
                               : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
                           }`}
                           aria-pressed={attendance[student.student_id]===status} aria-label={student.student_name+" "+status} title={status.charAt(0).toUpperCase() + status.slice(1)}
                         >
-                          {getStatusIcon(status)}
+                          {getStatusIcon(status)}<span>{status}</span>
                         </button>
                       ))}
                     </div>
@@ -272,7 +272,7 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
                       type="text"
                       value={notes[student.student_id] || ''}
                       onChange={(e) => handleNoteChange(student.student_id, e.target.value)}
-                      placeholder="Add note..."
+                      aria-label={student.student_name+" attendance note"} placeholder="Add note..."
                       className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </td>

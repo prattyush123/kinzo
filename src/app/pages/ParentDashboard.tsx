@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import {WorkspaceNav} from "../components/WorkspaceNav";
+import {useEffect, useState } from 'react';
 import { ParentHomePage } from './ParentHomePage';
 import { ParentLearningPage } from './ParentLearningPage';
 import { ParentScreenTimePage } from './ParentScreenTimePage';
@@ -27,6 +28,7 @@ type ParentPage = 'parent-home' | 'parent-learning' | 'parent-screentime' | 'par
 export function ParentDashboard({ onTabChange, onLogout, userName, onNavigateToLocation, onNavigateToReportCard }: ParentDashboardProps) {
   const [currentPage, setCurrentPage] = useState<ParentPage>('parent-home');
 
+  useEffect(()=>{window.scrollTo(0,0)},[currentPage]);
   const handleParentTabChange = (tab: string) => {
     setCurrentPage(tab as ParentPage);
   };
@@ -118,11 +120,10 @@ export function ParentDashboard({ onTabChange, onLogout, userName, onNavigateToL
   };
 
   return (
-    <>
+    <div className="kinzo-shell" data-screen={currentPage}>
+      {currentPage!=="parent-chat"&&<WorkspaceNav parent active={currentPage} go={handleParentTabChange}/>}
       <ParentSOSAlert />
       {renderPage()}
-    </>
+    </div>
   );
 }
-
-

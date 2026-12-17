@@ -1,3 +1,5 @@
+import {KinzoBrand,SchoolHills} from "../components/KinzoBrand";
+import {LayoutDashboard,ArrowRight,ClipboardCheck,BookOpenCheck,ChartNoAxesColumn,Settings2} from "lucide-react";
 import {MarkHistory} from "../components/MarkHistory";
 import {SchoolChat} from "./TeacherChatPage";
 import {readSchoolUpdates} from "../../auth/family";
@@ -21,18 +23,25 @@ interface AdminDashboardProps {
   onNavigateToPlugins?: () => void;
 }
 
-type AdminTab = 'overview' | 'messages' | 'students' | 'attendance' | 'results' | 'assignments' | 'communications' | 'insights';
+type AdminTab = 'overview' | 'messages' | 'students' | 'attendance' | 'results' | 'assignments' | 'communications';
 
 export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalytics, onNavigateToPlugins }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   
+  useEffect(()=>{
+    function close(e:KeyboardEvent){
+      if(e.key==="Escape"){setSidebarOpen(false);setActiveModal("none")}
+    }
+    window.addEventListener("keydown",close);
+    return()=>window.removeEventListener("keydown",close);
+  },[]);
   // Generate school ID and admin ID from user
   const adminId = userId || 'admin_demo';
   const schoolId = `school_${adminId}`;
   
   // App-wide admin state
-  const roster=()=>linkedStudents().map(r=>({id:r.room,name:r.name+(r.demoId?" · Demo":""),class:r.classSection||"",contact:"",email:""}));
+  const roster=()=>linkedStudents().map(r=>({id:r.room,name:r.name+(r.demoId?" · Demo":""),class:r.classSection||"",roll:r.rollNumber||""}));
   const [students,setStudents]=useState(roster);
   useEffect(()=>{const update=()=>setStudents(roster());window.addEventListener("kinzo-roster",update);return()=>window.removeEventListener("kinzo-roster",update)},[]);
 
@@ -41,19 +50,19 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
   const [activeModal, setActiveModal] = useState<'none' | 'upload' | 'broadcast' | 'discipline' | 'smart-plan'>('none');
 
   const menuItems = [
-    { id: 'overview', label: 'Dashboard Overview', icon: BarChart3 },
+    { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
     { id: 'analytics', label: 'Platform Analytics', icon: BarChart3, isExternal: true, action: onNavigateToAnalytics },
-    { id: 'plugins', label: 'Plugin Settings', icon: Server, isExternal: true, action: onNavigateToPlugins },
+    { id: 'plugins', label: 'Plugin Settings', icon: Settings2, isExternal: true, action: onNavigateToPlugins },
     { id: 'students', label: 'Student Database', icon: Users },
     { id: 'attendance', label: 'Attendance Entry', icon: Calendar },
     { id: 'results', label: 'Marks & Results', icon: FileText },
-    { id: 'assignments', label: 'Assignments Hub', icon: FileText },
+    { id: 'assignments', label: 'Assignments Hub', icon: ClipboardCheck },
     { id: 'messages', label: 'School messages', icon: MessageSquare },
     { id: 'communications', label: 'Announcements', icon: Megaphone },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="k-admin min-h-screen flex" data-tab={activeTab}>
       <Toaster position="top-center" />
       
       {/* Mobile Sidebar Overlay */}
@@ -68,20 +77,12 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
       </AnimatePresence>
 
       {/* Sidebar */}
-      <motion.aside 
+      <motion.aside data-open={sidebarOpen}
         className={`fixed md:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-200 z-50 flex flex-col transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
       >
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
-              <GraduationCap className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="font-bold text-slate-800 text-lg">Kinzo ERP</h1>
-              <p className="text-xs text-slate-500 font-medium">Admin Portal</p>
-            </div>
-          </div>
-          <button onClick={() => setSidebarOpen(false)} className="md:hidden p-2 text-slate-400 hover:bg-slate-100 rounded-full">
+          <KinzoBrand role="Admin"/>
+          <button aria-label="Close menu" onClick={() => setSidebarOpen(false)} className="md:hidden p-2 text-slate-400 hover:bg-slate-100 rounded-full">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -93,7 +94,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
             const isActive = activeTab === item.id && !item.isExternal;
             return (
               <button
-                key={item.id}
+                key={item.id} aria-current={isActive?"page":undefined}
                 onClick={() => {
                   if (item.isExternal && item.action) {
                     item.action();
@@ -125,50 +126,24 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
       </motion.aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden h-screen">
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden h-dvh">
         {/* Header */}
-        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-4">
-            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-full">
-              <Menu className="w-6 h-6" />
-            </button>
-            <h2 className="text-xl font-bold text-slate-800 capitalize hidden sm:block">
-              {activeTab.replace('-', ' ')}
-            </h2>
-          </div>
-          <div className="flex items-center gap-4">
-            <button 
-              onClick={() => setActiveTab('students')}
-              className="hidden md:flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-full text-sm font-bold text-slate-700 transition"
-            >
-              <Server className="w-4 h-4 text-indigo-500" />
-              Student records ({students.length})
-            </button>
-            <div className="hidden md:flex relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input type="text" placeholder="Search students, classes..." className="pl-9 pr-4 py-2 bg-slate-100 border-none rounded-full text-sm font-medium focus:ring-2 focus:ring-indigo-500 w-64" />
-            </div>
-            <button className="relative p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white"></span>
-            </button>
-            <div className="w-9 h-9 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-bold border border-indigo-200">
-              {userName ? userName.charAt(0).toUpperCase() : 'A'}
-            </div>
-          </div>
+        <header className="k-schoolbar">
+          <button aria-label="Open menu" aria-expanded={sidebarOpen} className="md:hidden" onClick={()=>setSidebarOpen(true)}><Menu/></button>
+          <h2>{menuItems.find(i=>i.id===activeTab)?.label}</h2>
+          <div className="k-account"><span>{userName||"Administrator"}</span><b>{(userName||"A").slice(0,1).toUpperCase()}</b></div>
         </header>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-6 lg:p-8">
+        <div key={activeTab} className="k-schoolbody flex-1 overflow-y-auto">
           <div className="max-w-6xl mx-auto">
             {activeTab==="messages"&&<SchoolChat/>}
-            {activeTab === 'overview' && <><button className="mb-4 rounded-xl bg-teal-800 px-4 py-3 font-bold text-white" onClick={()=>setActiveModal("smart-plan")}>Create revision plans</button><AdminOverview onAction={setActiveModal} /></>}
+            {activeTab === 'overview' && <AdminOverview onAction={setActiveModal} go={setActiveTab} analytics={onNavigateToAnalytics}/>}
             {activeTab === 'students' && <AdminStudentConnector adminId={adminId} schoolId={schoolId} />}
             {activeTab === 'attendance' && <AdminAttendanceManager adminId={adminId} schoolId={schoolId} />}
             {activeTab === 'results' && <AdminResults students={students} isModal={false} />}
             {activeTab === 'assignments' && <AdminAssignmentsManager students={students} />}
             {activeTab === 'communications' && <AdminCommunications />}
-            {activeTab === 'insights' && <AdminInsights onAction={setActiveModal} />}
             {activeTab==="students" && <details className="mt-4 rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">School records and family invitations</summary><SchoolRecords expanded profile={currentProfile()!}/></details>}
           </div>
         </div>
@@ -182,7 +157,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
           </ModalWrapper>
         )}
         {activeModal === 'broadcast' && (
-          <ModalWrapper title="Broadcast Alert" onClose={() => setActiveModal('none')}>
+          <ModalWrapper title="Send a notice" onClose={() => setActiveModal('none')}>
             <AdminCommunications isModal={true} />
           </ModalWrapper>
         )}
@@ -209,10 +184,10 @@ function ModalWrapper({ title, onClose, children }: { title: string, onClose: ()
     >
       <motion.div 
         initial={{ y: 20 }} animate={{ y: 0 }} exit={{ y: 20 }}
-        className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl relative my-8"
+        role="dialog" aria-modal="true" aria-label={title} className="k-dialog bg-white rounded-3xl w-full max-w-4xl shadow-2xl relative max-h-[90dvh] overflow-auto"
       >
-        <button onClick={onClose} className="absolute top-4 right-4 p-2 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-500 transition z-10"><X className="w-5 h-5"/></button>
-        <div className="p-2">{children}</div>
+        <button aria-label="Close dialog" onClick={onClose} className="absolute top-4 right-4 p-2 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-500 transition z-10"><X className="w-5 h-5"/></button>
+        <div className="p-2 pt-14">{children}</div>
       </motion.div>
     </motion.div>
   );
@@ -355,24 +330,53 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
 }
 
 // Sub-components for each tab
-function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
+function AdminOverview({onAction,go,analytics}:{onAction:(action:"upload"|"broadcast"|"discipline"|"smart-plan")=>void,go:(screen:AdminTab)=>void,analytics?:()=>void}) {
   const roster=linkedStudents();
   const [seeding,seed]=useState(false);
   const demo=roster.filter(r=>r.demoId).length;
   const tasks=JSON.parse(accountStore.getItem("kinzo_assignments")||"[]");
   const samples=tasks.filter((t:any)=>t.id.startsWith("exhibition-task-")).length;
-  const [selectedGrade, setSelectedGrade] = useState('Grade 10');
-  
-  const performanceData: any = {
-    'Grade 10': [60, 80, 40, 90, 75, 85, 65],
-    'Grade 9': [55, 75, 50, 85, 70, 80, 60],
-    'Grade 8': [65, 85, 60, 95, 80, 90, 75]
-  };
-
-  const currentData = performanceData[selectedGrade] || performanceData['Grade 10'];
-
-  return (
-    <div className="space-y-6">
+  const enrolled=roster.filter(r=>!r.demoId);
+  const schoolTasks=tasks.filter((t:{id:string})=>!t.id.startsWith("exhibition-task-"));
+  const classes=new Set(enrolled.map(r=>r.classSection).filter(Boolean));
+  const shortcuts=[
+    ["Take attendance","attendance",Calendar],
+    ["Enter marks","results",BookOpenCheck],
+    ["Manage assignments","assignments",ClipboardCheck],
+    ["Send a notice","communications",Megaphone]
+  ] as const;
+  return <div className="k-school-home">
+    <div className="k-school-sky">
+      <SchoolHills/>
+      <p>{new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</p>
+      <h2>School overview</h2>
+      <button onClick={()=>go("students")}>View students <ArrowRight size={17}/></button>
+    </div>
+    <div className="k-counts">
+      {[[enrolled.length,"Student records"],[classes.size,"Classes"],[schoolTasks.length,"Assignments"],[demo,"Demo students"]].map(([n,title])=>
+        <div key={title}><strong>{n}</strong>{title}</div>)}
+    </div>
+    <h3>Quick actions</h3>
+    <div className="k-shortcuts">
+      {shortcuts.map(([label,id,Icon])=><button key={id} onClick={()=>id==="communications"?onAction("broadcast"):go(id)}><Icon size={22}/>{label}<ArrowRight size={16}/></button>)}
+    </div>
+    <div className="k-school-panels">
+      <section>
+        <h3>Recent assignments</h3>
+        {schoolTasks.length?schoolTasks.slice(0,4).map((t:any)=><button key={t.id} onClick={()=>go("assignments")}>
+          <ClipboardCheck size={20}/><span>{t.title}<small>{t.subject} · Due {t.due}</small></span><ArrowRight size={16}/></button>):
+        <div className="k-blank"><BookOpenCheck/><strong>No school assignments yet</strong><p>Create a task for your students to get started.</p>
+          <button onClick={()=>go("assignments")}>Open assignments <ArrowRight size={16}/></button></div>}
+      </section>
+      <section><h3>Teacher tools</h3>
+        <button onClick={()=>onAction("smart-plan")}><GraduationCap/>Create revision plans<ArrowRight/></button>
+        <button onClick={()=>onAction("upload")}><Upload/>Bulk Upload Results<ArrowRight/></button>
+        <button onClick={()=>onAction("discipline")}><ShieldAlert/>Discipline Report Entry<ArrowRight/></button>
+        <button onClick={analytics}><ChartNoAxesColumn/>View performance<ArrowRight/></button>
+      </section>
+    </div>
+    <div className="k-practice">
+      {demo>0&&<p>Practice roster · {demo} students and {samples} assignments. Excluded from school totals.</p>}
       {!accountStore.getItem("demo-roster-ready")&&<details className="rounded-2xl bg-sky-50 p-4">
         <summary className="cursor-pointer font-bold text-sky-900">Exhibition practice data</summary>
         <p className="my-3">Add 24 fictional students and 18 sample assignments to this account. Demo records are labeled and excluded from school broadcasts.</p>
@@ -383,81 +387,13 @@ function AdminOverview({ onAction }: { onAction: (action: any) => void }) {
           finally{seed(false)}
         }}>{seeding?"Adding practice data…":"Add practice roster"}</button>
       </details>}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {[
-          {label:"Student records",value:roster.length-demo,trend:"Excludes demo roster",color:"text-blue-700"},
-          {label:"Demo students",value:demo,trend:"Practice records",color:"text-teal-700"},
-          {label:"Assignments",value:tasks.length-samples,trend:"Created by you",color:"text-indigo-700"},
-          {label:"Demo assignments",value:samples,trend:"Practice coursework",color:"text-amber-700"}
-        ].map((stat, i) => (
-          <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-            <span className="text-slate-500 font-semibold text-sm">{stat.label}</span>
-            <span className="text-3xl font-black text-slate-800 mt-2">{stat.value}</span>
-            <span className={`text-xs font-bold mt-2 ${stat.color}`}>{stat.trend}</span>
-          </div>
-        ))}
-      </div>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-slate-800 text-lg">Performance preview · Sample data</h3>
-            <select value={selectedGrade} onChange={e => setSelectedGrade(e.target.value)} className="text-sm border-slate-200 rounded-lg text-slate-600 font-medium">
-              <option>Grade 10</option>
-              <option>Grade 9</option>
-              <option>Grade 8</option>
-            </select>
-          </div>
-          <div className="h-64 flex items-end gap-2 pb-6 border-b border-slate-100">
-            {currentData.map((h: number, i: number) => (
-              <div key={i} className="flex-1 flex flex-col justify-end group">
-                <div 
-                  className="w-full bg-indigo-100 group-hover:bg-indigo-500 rounded-t-sm transition-all relative"
-                  style={{ height: `${h}%` }}
-                >
-                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {h}%
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between mt-4 text-xs font-bold text-slate-400 px-2">
-            <span>Unit 1</span><span>Unit 2</span><span>Term 1</span><span>Term 2</span><span>Finals (Pred)</span>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <h3 className="font-bold text-slate-800 text-lg mb-4">Quick Actions</h3>
-          <div className="space-y-3">
-            <button onClick={() => onAction('upload')} className="w-full flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 rounded-xl transition-colors text-left group">
-              <div className="flex items-center gap-3">
-                <Upload className="w-5 h-5 text-indigo-500" />
-                <span className="font-semibold text-slate-700 text-sm">Bulk Upload Results</span>
-              </div>
-            </button>
-            <button onClick={() => onAction('broadcast')} className="w-full flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 rounded-xl transition-colors text-left group">
-              <div className="flex items-center gap-3">
-                <Megaphone className="w-5 h-5 text-amber-500" />
-                <span className="font-semibold text-slate-700 text-sm">Broadcast Emergency Alert</span>
-              </div>
-            </button>
-            <button onClick={() => onAction('discipline')} className="w-full flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 rounded-xl transition-colors text-left group">
-              <div className="flex items-center gap-3">
-                <ShieldAlert className="w-5 h-5 text-rose-500" />
-                <span className="font-semibold text-slate-700 text-sm">Discipline Report Entry</span>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
-  );
+  </div>;
 }
 
 function AdminResults({ students, isModal }: { students: any[], isModal?: boolean }) {
   const [isUploading, setIsUploading] = useState(false);
-  const [entryMode, setEntryMode] = useState<'upload' | 'manual'>('manual');
+  const [entryMode, setEntryMode] = useState<'upload' | 'manual'>(isModal?'upload':'manual');
   
   // Advanced Manual Entry State
   const [examType, setExamType] = useState('unit-test-1');
@@ -465,6 +401,8 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
   const [marks, setMarks] = useState<Record<string, string>>({});
   
   const [saving,setSaving]=useState(false);
+  const [query,search]=useState("");
+  const shown=students.filter(s=>[s.name,s.class,s.roll,s.id].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
   const [maximum,setMaximum]=useState("100");
   const [date,setDate]=useState(localDate());
   const [preview,setPreview]=useState<{id:string,subject:string,score:number,maxScore:number}[]>([]);
@@ -480,7 +418,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         details:Number(v)+" / "+maximum+" · "+examType,
         extra:{date,score:Number(v),maxScore:+maximum,assessmentType:examType}})));
       setMarks({});
-      toast.success("Published "+entered.length+" results");
+      toast.success("Published "+entered.length+(entered.length===1?" result":" results") );
     } catch {toast.error("Could not publish. Your scores are still here.")}
     finally {setSaving(false)}
   };
@@ -508,10 +446,10 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-      <div className="flex justify-between items-start mb-6">
+      <div className="k-grade-head flex justify-between items-start mb-6">
         <div>
           <h3 className="text-lg font-bold text-slate-800 mb-2">Academic Grading System</h3>
-          <p className="text-sm text-slate-500 font-medium">Input student performance data directly to the Parent and Child ERP dashboards.</p>
+          <p className="text-sm text-slate-500 font-medium">Publish results to students and linked parents.</p>
         </div>
         <div className="flex gap-2 p-1 bg-slate-100 rounded-lg">
           <button 
@@ -536,7 +474,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
           try{
             await publishBatch(preview.map(({id,subject,score,maxScore})=>({id,category:"Marks",title:subject,
               details:score+" / "+maxScore+" · "+examType,extra:{score,maxScore,assessmentType:examType}})));
-            toast.success("Published "+preview.length+" results");setPreview([]);
+            toast.success("Published "+preview.length+(preview.length===1?" result":" results"));setPreview([]);
           }catch{toast.error("Could not confirm publication. Check results before retrying.")}
           finally{setIsUploading(false)}
         }}>{isUploading?"Publishing…":"Publish results"}</button>
@@ -570,11 +508,11 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         <div className="space-y-6">
 
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="k-grade-fields grid grid-cols-2 xl:grid-cols-4 gap-4">
             <div>
               <label className="text-sm font-bold text-slate-700 block mb-1.5">Exam Category</label>
               <select 
-                disabled={saving||Object.values(marks).some(Boolean)} value={examType}
+                aria-label="Exam category" disabled={saving||Object.values(marks).some(Boolean)} value={examType}
                 onChange={e => setExamType(e.target.value)}
                 className="w-full border border-slate-200 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
               >
@@ -588,7 +526,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             <div>
               <label className="text-sm font-bold text-slate-700 block mb-1.5">Subject</label>
               <select 
-                disabled={saving||Object.values(marks).some(Boolean)} value={subject}
+                aria-label="Subject" disabled={saving||Object.values(marks).some(Boolean)} value={subject}
                 onChange={e => setSubject(e.target.value)}
                 className="w-full border border-slate-200 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
               >
@@ -609,18 +547,20 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             </div>
           </div>
 
+          <input type="search" value={query} onChange={e=>search(e.target.value)} className="k-search" aria-label="Find a student to grade" placeholder="Search by name, class, roll or ID"/>
+          {!shown.length&&<p role="status">{students.length?"No students match your search.":"Connect a student in Student Database to enter marks."}</p>}
           <div className="border border-slate-200 rounded-xl overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="k-mark-table w-full text-left text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold text-xs">
                 <tr>
                   <th className="px-6 py-4">Student Name</th>
                   <th className="px-6 py-4">ID</th>
-                  <th className="px-6 py-4">Marks Obtained (out of {maximum})</th>
+                  <th className="px-6 py-4">Score / {maximum}</th>
                   <th className="px-6 py-4">Grade Preview</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-                {students.map((s, i) => {
+                {shown.map((s, i) => {
                   const val = 100*Number(marks[s.id]||0)/Number(maximum);
                   let grade = '-';
                   if (marks[s.id]) {
@@ -633,9 +573,9 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
                   }
 
                   return (
-                    <tr key={i} className="hover:bg-slate-50">
-                      <td className="px-6 py-4 font-bold text-slate-800">{s.name}</td>
-                      <td className="px-6 py-4 text-slate-500">{s.id}</td>
+                    <tr key={s.id} className="hover:bg-slate-50">
+                      <td className="px-6 py-4 font-bold text-slate-800">{s.name}<small className="block text-sm font-medium text-slate-600">{[s.class,s.roll&&"Roll "+s.roll].filter(Boolean).join(" · ")}</small></td>
+                      <td className="px-6 py-4 text-slate-500"><code>{s.id}</code></td>
                       <td className="px-6 py-4">
                         <input 
                           type="number" 
@@ -674,91 +614,6 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
   );
 }
 
-function AdminInsights({ onAction }: { onAction: (action: any) => void }) {
-  const [selectedGrade, setSelectedGrade] = useState('All Classes');
-
-  const gradeData: any = {
-    'All Classes': { avg: '84%', trend: '+2.4%', weakSub: 'Physics', risk: 12, riskData: [{s: 'Physics', r: 85, c: 'bg-rose-500'}, {s: 'Mathematics', r: 65, c: 'bg-amber-500'}, {s: 'History', r: 45, c: 'bg-blue-500'}] },
-    'Grade 10': { avg: '81%', trend: '-1.2%', weakSub: 'Chemistry', risk: 8, riskData: [{s: 'Chemistry', r: 88, c: 'bg-rose-500'}, {s: 'Physics', r: 72, c: 'bg-amber-500'}, {s: 'English', r: 35, c: 'bg-emerald-500'}] },
-    'Grade 9': { avg: '87%', trend: '+4.5%', weakSub: 'History', risk: 4, riskData: [{s: 'History', r: 75, c: 'bg-rose-500'}, {s: 'Geography', r: 60, c: 'bg-amber-500'}, {s: 'Mathematics', r: 25, c: 'bg-emerald-500'}] }
-  };
-
-  const curr = gradeData[selectedGrade] || gradeData['All Classes'];
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-bold text-slate-800">Performance preview · Sample data</h3>
-          <select value={selectedGrade} onChange={e => setSelectedGrade(e.target.value)} className="border border-slate-200 rounded-lg text-sm font-medium text-slate-600 px-3 py-2 outline-none">
-            <option>All Classes</option>
-            <option>Grade 10</option>
-            <option>Grade 9</option>
-          </select>
-        </div>
-        
-        <div className="grid md:grid-cols-3 gap-6">
-          <div className="border border-slate-100 bg-slate-50 rounded-xl p-5">
-            <div className="text-sm font-bold text-slate-500 mb-1">Predicted School Average</div>
-            <div className="text-3xl font-black text-indigo-600 mb-2">{curr.avg}</div>
-            <div className={`text-xs font-medium flex items-center gap-1 ${curr.trend.startsWith('+') ? 'text-emerald-600' : 'text-rose-600'}`}>
-              <BarChart3 className="w-3 h-3" /> {curr.trend} vs last term
-            </div>
-          </div>
-          <div className="border border-slate-100 bg-slate-50 rounded-xl p-5">
-            <div className="text-sm font-bold text-slate-500 mb-1">At-Risk Students</div>
-            <div className="text-3xl font-black text-rose-600 mb-2">{curr.risk}</div>
-            <div className="text-xs font-medium text-rose-600 flex items-center gap-1">
-              <ShieldAlert className="w-3 h-3" /> Requires immediate intervention
-            </div>
-          </div>
-          <div className="border border-slate-100 bg-slate-50 rounded-xl p-5">
-            <div className="text-sm font-bold text-slate-500 mb-1">Top Weak Subject</div>
-            <div className="text-3xl font-black text-amber-600 mb-2">{curr.weakSub}</div>
-            <div className="text-xs font-medium text-amber-600 flex items-center gap-1">
-              Based on mid-term trends
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-          <h3 className="text-lg font-bold text-slate-800 mb-4">Subject Wise Weakness Map</h3>
-          <div className="space-y-4">
-            {curr.riskData.map((item: any) => (
-              <div key={item.s}>
-                <div className="flex justify-between text-sm font-bold mb-1">
-                  <span className="text-slate-700">{item.s}</span>
-                  <span className="text-slate-500">{item.r}% Risk Factor</span>
-                </div>
-                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${item.r}%` }}
-                    className={`h-full ${item.c}`}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-center text-center">
-          <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Search className="w-8 h-8 text-indigo-600" />
-          </div>
-          <h4 className="font-bold text-slate-800 text-lg mb-2">Generate Smart Study Plan</h4>
-          <p className="text-sm text-slate-500 mb-6 px-4">Create a revision plan based on published assessment results.</p>
-          <button onClick={() => onAction('smart-plan')} className="bg-indigo-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-indigo-700 transition mx-auto shadow-md">
-            Dispatch Study Plans
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function AdminCommunications({ isModal }: { isModal?: boolean }) {
   const [recipient, setRecipient] = useState('');
   const [subject, setSubject] = useState('');
@@ -780,7 +635,7 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
       const target=recipient==="all"?"All non-demo records ("+rooms.length+")":rooms[0].name;
       await publishBatch(rooms.map(r=>({id:r.room,category:"Notice",title:subject,details:message})));
       setRecentBroadcasts(prev => [{ title: subject, time: new Date().toLocaleTimeString(), target }, ...prev]);
-      toast.success('Broadcast pushed to Parent and Child feeds immediately.');
+      toast.success('Notice published to linked dashboards.');
       setSubject('');
       setMessage('');
     } catch (e) {

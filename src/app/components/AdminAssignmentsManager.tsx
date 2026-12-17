@@ -184,9 +184,9 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
   };
 
   return (
-    <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+    <div className="k-work bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
       {/* Header */}
-      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div className="k-work-head p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
             <BookOpen className="w-5 h-5" />
@@ -197,7 +197,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
           </div>
         </div>
         
-        <div className="flex bg-white rounded-full p-1 shadow-sm border border-slate-200">
+        <div className="k-work-switch flex bg-white rounded-full p-1 shadow-sm border border-slate-200">
           <button
             onClick={() => setActiveView('manage')}
             className={`px-5 py-2 rounded-full text-sm font-bold transition-all ${activeView === 'manage' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-50'}`}
@@ -235,12 +235,12 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Assignment Title</label>
-                      <Input maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Newton's Laws Essay" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
+                      <Input aria-label="Assignment title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Newton's Laws Essay" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Subject</label>
                       <Select value={subject} onValueChange={setSubject}>
-                        <SelectTrigger className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white">
+                        <SelectTrigger aria-label="Subject" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white">
                           <SelectValue placeholder="Select Subject" />
                         </SelectTrigger>
                         <SelectContent>
@@ -258,15 +258,15 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Due Date</label>
-                      <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
+                      <Input aria-label="Due date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Due Time</label>
-                      <Input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
+                      <Input aria-label="Due time" type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-700">Total Marks</label>
-                      <Input type="number" value={totalMarks} onChange={(e) => setTotalMarks(e.target.value)} placeholder="100" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
+                      <Input aria-label="Total marks" type="number" value={totalMarks} onChange={(e) => setTotalMarks(e.target.value)} placeholder="100" className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white" />
                     </div>
                   </div>
 
@@ -423,7 +423,7 @@ export function AdminAssignmentsManager({ students }: { students: any[] }) {
                                       <div className="flex gap-4 mb-3">
                                         <div className="flex-1">
                                           <label className="text-xs font-bold text-slate-700 block mb-1">Marks (out of {selectedAssignment.totalMarks})</label>
-                                          <Input type="number" min="0" max={selectedAssignment.totalMarks} step="any" name="mark" defaultValue={submission.mark} placeholder={`e.g. ${selectedAssignment.totalMarks}`} className="bg-white rounded-xl h-9 text-sm" required />
+                                          <Input aria-label="Total marks" type="number" min="0" max={selectedAssignment.totalMarks} step="any" name="mark" defaultValue={submission.mark} placeholder={`e.g. ${selectedAssignment.totalMarks}`} className="bg-white rounded-xl h-9 text-sm" required />
                                         </div>
                                         <div className="flex-[2]">
                                           <label className="text-xs font-bold text-slate-700 block mb-1">Feedback (Optional)</label>

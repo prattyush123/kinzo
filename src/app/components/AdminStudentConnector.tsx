@@ -13,6 +13,8 @@ interface AdminStudentConnectorProps {
 
 export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnectorProps) {
   const [students, setStudents] = useState<ConnectedStudent[]>([]);
+  const [query,search]=useState("");
+  const matches=students.filter(s=>[s.student_name,s.class_section,s.roll_number,s.student_email].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -64,6 +66,12 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
     }
   };
 
+  useEffect(()=>{
+    if(!showAddModal||adding)return;
+    function close(e:KeyboardEvent){if(e.key==="Escape")setShowAddModal(false)}
+    window.addEventListener("keydown",close);
+    return()=>window.removeEventListener("keydown",close);
+  },[showAddModal,adding]);
   const resetForm = () => {
     setUniqueCode('');
     setClassSection('');
@@ -79,14 +87,14 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
   }
 
   return (
-    <div className="space-y-6">
+    <div className="k-roster space-y-6">
       {/* Header */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold text-slate-800 mb-1">Connected Students</h2>
             <p className="text-sm text-slate-500">
-              Manage student connections to sync attendance and marks
+              Find students by name, class, roll number or email.
             </p>
           </div>
           <button
@@ -98,42 +106,9 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
           </button>
         </div>
 
-        {/* Stats */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-4 border border-indigo-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-3xl font-bold text-indigo-700">{students.length}</div>
-                <div className="text-sm font-semibold text-indigo-600">Total Students</div>
-              </div>
-              <Users className="w-10 h-10 text-indigo-400" />
-            </div>
-          </div>
-          <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-4 border border-emerald-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-3xl font-bold text-emerald-700">
-                  {students.filter(s => s.class_section).length}
-                </div>
-                <div className="text-sm font-semibold text-emerald-600">With Class Info</div>
-              </div>
-              <BookOpen className="w-10 h-10 text-emerald-400" />
-            </div>
-          </div>
-          <div className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-4 border border-amber-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-3xl font-bold text-amber-700">
-                  {students.filter(s => s.status === 'active').length}
-                </div>
-                <div className="text-sm font-semibold text-amber-600">Active</div>
-              </div>
-              <Users className="w-10 h-10 text-amber-400" />
-            </div>
-          </div>
-        </div>
+        <input type="search" aria-label="Search students" placeholder="Search students" className="k-search mt-5" value={query} onChange={e=>search(e.target.value)}/>
+        <p className="mt-3 text-sm text-slate-600">{matches.length} of {students.length} students · {students.filter(s=>s.class_section).length} with class details</p>
       </div>
-
       {/* Students List */}
       {students.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
@@ -152,6 +127,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          {!matches.length&&<p className="p-5" role="status">No matches. Try a different name or class.</p>}
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
@@ -161,16 +137,15 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                   <th className="text-left p-4 text-xs font-bold text-slate-600 uppercase">Class</th>
                   <th className="text-left p-4 text-xs font-bold text-slate-600 uppercase">Roll No.</th>
                   <th className="text-left p-4 text-xs font-bold text-slate-600 uppercase">Status</th>
-                  <th className="text-left p-4 text-xs font-bold text-slate-600 uppercase">Connected</th>
                 </tr>
               </thead>
               <tbody>
-                {students.map((student, index) => (
+                {matches.map((student, index) => (
                   <motion.tr
                     key={student.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{ delay: Math.min(index,4)*0.025 }}
                     className="border-b border-slate-100 hover:bg-slate-50"
                   >
                     <td className="p-4">
@@ -207,11 +182,6 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                         {student.status}
                       </span>
                     </td>
-                    <td className="p-4">
-                      <span className="text-xs text-slate-500">
-                        {student.connected_at ? new Date(student.connected_at).toLocaleDateString() : "—"}
-                      </span>
-                    </td>
                   </motion.tr>
                 ))}
               </tbody>
@@ -234,6 +204,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
+              role="dialog" aria-modal="true" aria-label="Connect student"
               onClick={(e) => e.stopPropagation()}
               className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl"
             >
@@ -250,7 +221,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                   </label>
                   <input
                     type="text"
-                    value={uniqueCode}
+                    autoFocus aria-label="Student code" value={uniqueCode}
                     onChange={(e) => setUniqueCode(e.target.value.toUpperCase())}
                     placeholder="Paste the code from Student Home"
                     className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono uppercase tracking-wider"

@@ -4,7 +4,6 @@ import {useLearning} from "../contexts/LearningContext";
 import { api,write,accountStore } from "../../auth/account";
 import { User, Edit, Smartphone, Heart, GraduationCap, LogOut, ChevronRight, Target, ShieldCheck, MapPin, CheckCircle2, Award, Camera, Link as LinkIcon, Copy } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BottomNavbar } from '../components/BottomNavbar';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
@@ -89,15 +88,15 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
       <div className="absolute top-[20%] right-[-20%] w-[60vw] h-[60vw] bg-gradient-to-bl from-[#88BCA1]/20 to-transparent rounded-full blur-3xl opacity-70 mix-blend-multiply animate-blob animation-delay-2000" />
       <div className="absolute bottom-[-10%] left-[10%] w-[50vw] h-[50vw] bg-gradient-to-tr from-[#FFD166]/20 to-transparent rounded-full blur-3xl opacity-60 mix-blend-multiply animate-blob animation-delay-4000" />
 
-      <div className="max-w-lg mx-auto relative z-10">
+      <div className="k-profile max-w-xl mx-auto relative z-10">
         {/* Glassmorphic Header */}
-        <motion.div 
+        <motion.div
           initial={{ y: -50, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           className="relative overflow-hidden bg-white/60 backdrop-blur-xl border-b border-white/40 p-8 pb-20 rounded-b-[40px] shadow-lg mb-6 group"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-[#4CA1D9]/10 to-[#88BCA1]/10" />
-          
+
           <div className="relative z-10 flex items-center justify-between">
             <div className="text-slate-800">
               <h1 className="text-3xl font-extrabold tracking-tight">My Profile</h1>
@@ -116,7 +115,7 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
           </div>
         </motion.div>
 
-        <motion.div 
+        <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="show"
@@ -126,22 +125,22 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
           <motion.div variants={itemVariants}>
             <div className="bg-white/80 backdrop-blur-xl rounded-[32px] p-6 shadow-xl border border-white relative group overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-[#4CA1D9]/10 to-[#88BCA1]/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-              
-              <div className="flex items-center gap-5 relative z-10">
-                <motion.div 
+
+              <div className="flex items-center gap-3 relative z-10">
+                <motion.div
                   whileHover={{ scale: 1.05 }}
-                  className="relative cursor-pointer"
+                  className="relative shrink-0"
                 >
-                  <div className="bg-gradient-to-br from-[#FFD166] to-[#FF9F1C] w-24 h-24 rounded-[28px] flex items-center justify-center text-5xl shadow-lg border-4 border-white relative overflow-hidden group/avatar">
+                  <div className="bg-gradient-to-br from-[#FFD166] to-[#FF9F1C] w-14 h-14 sm:w-24 sm:h-24 rounded-[20px] flex items-center justify-center text-2xl sm:text-5xl shadow-lg border-4 border-white relative overflow-hidden group/avatar">
                     <span className="group-hover/avatar:scale-110 transition-transform duration-300">{profileData.avatar}</span>
                   </div>
                 </motion.div>
-                
-                <div className="flex-1">
+
+                <div className="flex-1 min-w-0 break-words">
                   <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight">{profileData.name}</h2>
-                  <div className="flex items-center gap-2 mt-1.5">
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded-lg text-xs font-bold uppercase tracking-wider">Student</span>
-                    <span className="bg-[#4CA1D9]/10 text-[#4CA1D9] px-2 py-1 rounded-lg text-xs font-bold uppercase tracking-wider">{profileData.grade||"Grade not set"}</span>
+                    <span className="bg-[#4CA1D9]/10 text-sky-800 px-2 py-1 rounded-lg text-xs font-bold uppercase tracking-wider">{profileData.grade||"Grade not set"}</span>
                   </div>
                 </div>
               </div>
@@ -159,7 +158,7 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                         <input type="text" aria-label="Grade" maxLength={32} placeholder="Grade or class" value={draft.grade} onChange={e=>edit({...draft,grade:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4CA1D9]" />
                         <input type="text" aria-label="Location" maxLength={80} placeholder="Location (optional)" value={draft.location} onChange={e=>edit({...draft,location:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4CA1D9]" />
                       </div>
-                      <motion.button 
+                      <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={async()=>{try{await write("student-info",JSON.stringify(draft));setInfo(draft);setIsEditing(false);toast.success("Profile saved")}catch{toast.error("Save failed. Retry with Save Changes.")}}}
@@ -183,16 +182,16 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                 </div>
                 School Connection
               </h3>
-              
+
                 <div className="space-y-4">
                   <p className="text-sm text-slate-500 font-medium">Share this code with your parent or teacher to connect your school record.</p>
                   <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Invite Code</p>
-                      <p className="text-2xl font-black text-slate-800 font-mono tracking-widest">{inviteCode || "------"}</p>
+                      <p className="text-base font-bold text-slate-800 font-mono break-words">{inviteCode || "------"}</p>
                     </div>
-                    <button 
-                      onClick={copyCode}
+                    <button
+                      aria-label="Copy student code" onClick={copyCode}
                       className="p-3 bg-white hover:bg-slate-100 rounded-xl shadow-sm border border-slate-200 transition-colors"
                     >
                       <Copy className="w-5 h-5 text-slate-600" />
@@ -228,8 +227,8 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                 {loginDetails.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <motion.div 
-                      key={index} 
+                    <motion.div
+                      key={index}
                       whileHover={{ x: 5, backgroundColor: "rgba(255,255,255,0.9)" }}
                       className="flex items-center justify-between p-3 rounded-2xl transition-colors cursor-default"
                     >
@@ -242,11 +241,6 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                           <p className="text-slate-800 font-extrabold text-sm">{item.value}</p>
                         </div>
                       </div>
-                      {isEditing && (
-                        <motion.button whileHover={{ scale: 1.1 }} className="p-2 bg-slate-100 rounded-full text-slate-400 hover:text-[#4CA1D9] transition-colors">
-                          <Edit className="w-4 h-4" />
-                        </motion.button>
-                      )}
                     </motion.div>
                   );
                 })}
@@ -300,7 +294,7 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
           </motion.div>
         </motion.div>
 
-        <BottomNavbar activeTab="profile" onTabChange={onTabChange} />
+
       </div>
     </div>
   );

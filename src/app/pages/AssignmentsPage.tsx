@@ -93,7 +93,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 relative overflow-hidden">
+    <div className="k-task-view min-h-screen bg-slate-50 relative overflow-hidden">
       {/* Background Decorative Elements */}
       <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/20 rounded-b-[30%] blur-3xl -z-10" />
       <div className="absolute top-40 -left-20 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl -z-10" />
@@ -125,11 +125,11 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
               transition={{ duration: 0.3 }}
             >
               <Tabs value={activeTab} className="w-full" onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-2 mb-8 p-1 bg-white/50 backdrop-blur-xl border border-white/60 rounded-2xl shadow-sm">
-                  <TabsTrigger value="pending" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-indigo-600 transition-all">
+                <TabsList className="grid w-full grid-cols-2 mb-5 p-1 bg-white/50 backdrop-blur-xl border border-white/60 rounded-2xl shadow-sm">
+                  <TabsTrigger value="pending" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-teal-800 transition-all">
                     Due ({pendingAssignments.length})
                   </TabsTrigger>
-                  <TabsTrigger value="completed" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-indigo-600 transition-all">
+                  <TabsTrigger value="completed" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-teal-800 transition-all">
                     Completed
                   </TabsTrigger>
                 </TabsList>

@@ -108,9 +108,7 @@ export function AssignmentsPage({ onBack, userRole = "child", userId, userName }
           <h1 className="font-extrabold text-xl text-slate-800 tracking-tight">
             {selectedAssignment ? "Submit Work" : "Assignments Hub"}
           </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            {selectedAssignment ? selectedAssignment.subject : "Track and submit your tasks"}
-          </p>
+          {selectedAssignment&&<p className="text-sm text-slate-600">{selectedAssignment.subject}</p>}
         </div>
       </div>
 

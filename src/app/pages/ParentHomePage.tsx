@@ -24,14 +24,14 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
   const attendance=monthSummary(rows,localDate().slice(0,7));
 
   const actions=[
-    ["Open ERP","Marks, notices & attendance",BookOpen,()=>onTabChange("parent-erp")],
-    ["Reports","View results",ChartNoAxesCombined,()=>onTabChange("parent-reports")],
-    ["Focus time","View the Pomodoro timer",Timer,()=>onTabChange("parent-screentime")],
-    ["Health & Activity","View manual readings",HeartPulse,()=>onTabChange("parent-health")],
-    ["Location","Last shared",MapPin,onNavigateToLocation],
-    ["SOS Status","Check family alerts",AlertCircle,()=>onTabChange("parent-emergency")],
-    ["Growth Timeline","School milestones",CalendarDays,()=>onTabChange("growth-timeline")],
-    ["Parent Community","Preview discussions",Users,()=>onTabChange("parent-community")]
+    ["Open ERP",BookOpen,()=>onTabChange("parent-erp")],
+    ["Reports",ChartNoAxesCombined,()=>onTabChange("parent-reports")],
+    ["Focus time",Timer,()=>onTabChange("parent-screentime")],
+    ["Health & Activity",HeartPulse,()=>onTabChange("parent-health")],
+    ["Location",MapPin,onNavigateToLocation],
+    ["SOS Status",AlertCircle,()=>onTabChange("parent-emergency")],
+    ["Growth Timeline",CalendarDays,()=>onTabChange("growth-timeline")],
+    ["Parent Community",Users,()=>onTabChange("parent-community")]
   ] as const;
   return <>
     <section className="k-welcome k-family">
@@ -51,8 +51,8 @@ export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLo
       </div>:<div className="k-start"><h2>Link your child’s account</h2><p>Use the student code from their Home or Profile page to see school updates here.</p><button className="k-action" onClick={()=>onTabChange("parent-erp")}>Connect a child <ChevronRight size={18}/></button></div>}
     </section>
     <div className="k-home-grid k-family-grid">
-      {actions.map(([name,description,Icon,go])=><button key={name} onClick={go}>
-        <span><Icon/></span><div><strong>{name}</strong><p>{description}</p></div><ChevronRight size={18}/>
+      {actions.map(([name,Icon,go])=><button key={name} onClick={go}>
+        <span><Icon/></span><strong>{name}</strong><ChevronRight size={18}/>
       </button>)}
     </div>
   </>;

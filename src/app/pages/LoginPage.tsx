@@ -30,7 +30,7 @@ export function LoginPage({onLogin}: {onLogin:(profile:Profile)=>void}) {
       <div className="k-intro">
         <KinzoBrand/>
         <h1>Designed to<br/>Empower</h1>
-        <p>One place for students, families and teachers to follow learning, school life and wellbeing.</p>
+
         <SchoolHills/>
       </div>
       <form onSubmit={handleSubmit}>
@@ -58,7 +58,7 @@ export function LoginPage({onLogin}: {onLogin:(profile:Profile)=>void}) {
             <input id="password" name="password" type={visible?"text":"password"} autoComplete={isLogin?"current-password":"new-password"} required minLength={isLogin?1:15} value={password} onChange={e=>setPassword(e.target.value)} placeholder={isLogin?"Enter password":"At least 15 characters"}/>
             <button type="button" aria-label={visible?"Hide password":"Show password"} onClick={()=>reveal(!visible)}>{visible?<EyeOff/>:<Eye/>}</button>
           </div>
-          {!isLogin&&<p>Use at least 15 characters. Keep your password safe to unlock your records.</p>}
+          {!isLogin&&<p>Use at least 15 characters.</p>}
           {error&&<p role="alert">{error}</p>}
           <button className="k-action" type="submit">{isLoading?"Please wait…":isLogin?"Sign In":"Create Account"}<ArrowRight size={19}/></button>
         </fieldset>

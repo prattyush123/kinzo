@@ -100,9 +100,6 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
           <div className="relative z-10 flex items-center justify-between">
             <div className="text-slate-800">
               <h1 className="text-3xl font-extrabold tracking-tight">My Profile</h1>
-              <p className="text-sm font-medium text-slate-500 mt-0.5 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#88BCA1]" /> Student account
-              </p>
             </div>
             <motion.button
               whileHover={{ scale: 1.1, rotate: 15 }}
@@ -180,14 +177,13 @@ export function ProfilePage({ onTabChange, onLogout, userName, userEmail }: Prof
                 <div className="bg-[#88CFA3]/10 p-1.5 rounded-xl">
                   <LinkIcon className="w-5 h-5 text-[#88CFA3]" />
                 </div>
-                School Connection
+                Student code
               </h3>
 
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-500 font-medium">Share this code with your parent or teacher to connect your school record.</p>
+                  <p className="text-sm text-slate-500 font-medium">Share only with your parent or teacher.</p>
                   <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Invite Code</p>
                       <p className="text-base font-bold text-slate-800 font-mono break-words">{inviteCode || "------"}</p>
                     </div>
                     <button

@@ -178,7 +178,7 @@ export function StudyRoomPage({ onBack, userName = "Student" }: { onBack: () => 
                 type="submit" aria-label="Send practice message"
                 size="icon" 
                 disabled={!newMessage.trim()}
-                className="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700"
+                className="kinzo-cta shrink-0"
               >
                 <Send className="w-4 h-4" />
               </Button>

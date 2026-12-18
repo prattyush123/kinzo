@@ -71,12 +71,12 @@ export function ParentSettingsPage({ onBack, onLogout }: ParentSettingsPageProps
       <section>
         <Details storageKey="parent-settings" title="Parent Profile" fields={parentFields}
           defaults={{name:me.name,email:me.handle||""}}/>
-        <p>These details are private to this account. Changing the contact email leaves your sign-in details unchanged.</p>
+        <p>Your contact email doesn’t change your login.</p>
       </section>
       <div>
         <section>
           <h2><LinkIcon/>Link a Child Account</h2>
-          <p>Enter the student code from your child's Home or Profile page.</p>
+          <p>Use the code on your child’s Profile.</p>
           <form className="k-link" onSubmit={e=>{e.preventDefault();handleLinkChild()}}>
             <input aria-label="Student code" placeholder="Student code" value={inviteCode}
               disabled={isLinking} autoCapitalize="characters" onChange={e=>setInviteCode(e.target.value)}/>

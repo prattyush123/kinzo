@@ -93,21 +93,18 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold text-slate-800 mb-1">Connected Students</h2>
-            <p className="text-sm text-slate-500">
-              Find students by name, class, roll number or email.
-            </p>
           </div>
           <button
             onClick={() => setShowAddModal(true)}
-            className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2 shadow-lg shadow-indigo-600/20"
+            className="kinzo-cta"
           >
             <UserPlus className="w-5 h-5" />
             Connect Student
           </button>
         </div>
 
-        <input type="search" aria-label="Search students" placeholder="Search students" className="k-search mt-5" value={query} onChange={e=>search(e.target.value)}/>
-        <p className="mt-3 text-sm text-slate-600">{matches.length} of {students.length} students · {students.filter(s=>s.class_section).length} with class details</p>
+        <input type="search" aria-label="Search students" placeholder="Search by name, class, roll or email" className="k-search mt-5" value={query} onChange={e=>search(e.target.value)}/>
+        {query&&<p role="status" className="mt-3 text-sm text-slate-600">{matches.length} of {students.length} students</p>}
       </div>
       {/* Students List */}
       {students.length === 0 ? (
@@ -119,7 +116,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
           </p>
           <button
             onClick={() => setShowAddModal(true)}
-            className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2"
+            className="kinzo-cta"
           >
             <UserPlus className="w-5 h-5" />
             Connect Your First Student
@@ -276,7 +273,7 @@ export function AdminStudentConnector({ adminId, schoolId }: AdminStudentConnect
                 <button
                   onClick={handleAddStudent}
                   disabled={adding || !uniqueCode}
-                  className="flex-1 px-4 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+                  className="kinzo-cta flex-1 disabled:cursor-not-allowed"
                 >
                   {adding ? (
                     <>

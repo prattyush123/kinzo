@@ -46,14 +46,14 @@ export function ParentNotificationsPage({ onTabChange, onBack }: ParentNotificat
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 font-sans">
+    <div className="kinzo-page min-h-screen max-w-3xl mx-auto pb-28">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-xl sticky top-0 z-30 px-6 py-4 flex items-center justify-between shadow-sm border-b border-gray-100">
+      <div className="bg-white rounded-3xl mx-3 mt-4 px-4 py-3 flex flex-wrap items-center justify-between shadow-sm">
         <div className="flex items-center">
-          <button onClick={onBack} className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition">
+          <button aria-label="Back to home" onClick={onBack} className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition">
             <ChevronLeft className="w-6 h-6 text-gray-700" />
           </button>
-          <h1 className="text-xl font-bold text-gray-800 ml-2">Notifications Feed</h1>
+          <h1 className="text-xl font-bold text-gray-800 ml-2">Notifications</h1>
         </div>
         {problem&&<p role="alert">{problem}</p>}<button onClick={async()=>{const latest=Math.max(readTo,...notifications.map(n=>n.id));try{await write("notifications-read-to",String(latest));setReadTo(latest)}catch{window.alert("Unable to mark as read. Please try again.")}}} className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
           <CheckCircle2 className="w-4 h-4" /> Mark read

@@ -1,18 +1,19 @@
-import {useEffect,useState} from "react";
-import {FamilyInfo,panel} from "../components/FamilyInfo";
-import {currentSOS,resolveSOS} from "../../auth/family";
-export function ParentEmergencyPage({onBack,onTabChange}:{onBack:()=>void,onTabChange:(t:string)=>void}){
- const [alert,setAlert]=useState<any>(),[error,fail]=useState("");
- useEffect(()=>{
-   let live=true;
-   async function check(){try{const data=await currentSOS();if(live){setAlert(data);fail("")}}catch{if(live)fail("Could not refresh alert status. Retrying…")}}
-   check();const t=setInterval(check,3000);return()=>{live=false;clearInterval(t)};
- },[]);
- return <main className="min-h-screen space-y-4 bg-sky-50 p-4 pb-32">
-  <section className={panel}><button className="font-bold text-teal-800" onClick={onBack}>Back</button>
-   <h1 className="text-2xl font-bold">Family alerts</h1>
-   {error?<p role="alert">{error}</p>:alert?.active?<><p>{alert.childName} · {new Date(alert.timestamp).toLocaleString()}</p>
-   <button className="rounded-xl bg-rose-700 p-3 text-white" onClick={async()=>{try{await resolveSOS(alert);setAlert(null)}catch{fail("Could not resolve. Check the latest alert.")}}}>Resolve</button></>:<p>{alert?"No active in-app alerts":"Checking alerts…"}</p>}
-  </section><FamilyInfo kind="position"/>
- </main>
+import {ArrowLeft, Shield, ShieldAlert, Check} from "lucide-react";
+import {FamilyInfo} from "../components/FamilyInfo";
+import type {useFamilyAlert} from "../components/ParentSOSAlert";
+
+export function ParentEmergencyPage({onBack,alert,error,busy,resolve}:ReturnType<typeof useFamilyAlert>&{onBack:()=>void}){
+ return <main className="safety">
+   <div className="safety-content family-safety">
+     <section className="safety-hero">
+       <button className="safety-back" onClick={onBack}><ArrowLeft size={18}/>Back</button>
+       <h1><Shield/>Family alerts</h1>
+       {error&&<p role="alert">{error}</p>}
+       {alert?.active?<><div className="safety-row"><ShieldAlert/><span>{alert.childName} sent an SOS<small>{new Date(alert.timestamp).toLocaleString()}</small></span></div>
+         <button className="kinzo-cta w-full" disabled={busy} onClick={resolve}><Check size={18}/>{busy?"Resolving…":"Resolve Emergency"}</button></>:
+         !error&&<div className="safety-row"><Shield/>{alert?"No active alerts":"Checking alerts…"}</div>}
+     </section>
+     <FamilyInfo kind="position" fixedRoom={alert?.active?alert.room:undefined}/>
+   </div>
+ </main>;
 }

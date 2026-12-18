@@ -9,7 +9,7 @@ export function ReportCardPage({onBack,userName}:{onBack:()=>void,userName?:stri
   const rooms=familyRooms();
   const [selected,setSelected]=useStudent();
   const student=rooms.find(r=>r.room===selected);
-  return <main className="min-h-screen bg-slate-50 p-4 pb-28 text-slate-800 print:bg-white">
+  return <main className="kinzo-page min-h-screen bg-slate-50 p-4 pb-28 text-slate-800 print:bg-white">
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex items-center justify-between print:hidden">
         <button onClick={onBack} className="flex items-center gap-2 py-3 font-semibold"><ArrowLeft size={20}/>Back</button>
@@ -34,9 +34,9 @@ function StudentReport({room,name}:{room:string,name:string}){
   const attendance=monthSummary(rows,period);
   return <>
     <header className="rounded-3xl bg-gradient-to-br from-sky-100 to-emerald-100 p-6">
-      <p className="text-sm font-bold text-teal-800">KINZO · Academic report</p>
+      <p className="text-sm font-bold text-teal-800">Academic report</p>
       <h1 className="mt-2 break-words text-3xl font-extrabold">{name}</h1>
-      <p className="mt-2">{month||"All assessments"}</p>
+      <p className="hidden print:block">{month||"All assessments"}</p>
     </header>
     {error&&<p role="alert">{error}</p>}
     {loading?<p>Loading report…</p>:<>
@@ -44,7 +44,7 @@ function StudentReport({room,name}:{room:string,name:string}){
         <select className="rounded-xl border bg-white p-3" aria-label="Report month" value={month} onChange={e=>setMonth(e.target.value)}>
           <option value="">All assessments</option>{months.map(m=><option key={m}>{m}</option>)}
         </select>
-        <button disabled={!months.length||!!error} className="flex gap-2 rounded-xl bg-teal-800 p-3 font-semibold text-white disabled:opacity-50" onClick={()=>window.print()}><Printer size={19}/>Print / Save PDF</button>
+        <button disabled={!months.length||!!error} className="kinzo-cta" onClick={()=>window.print()}><Printer size={19}/>Print / Save PDF</button>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-white p-4 shadow-sm"><p>Overall score</p><strong className="text-2xl text-sky-800">{possible?Math.round(earned*100/possible)+"%":"—"}</strong><p className="text-sm text-slate-600">{Number(earned.toFixed(2))} of {Number(possible.toFixed(2))} points</p></div>

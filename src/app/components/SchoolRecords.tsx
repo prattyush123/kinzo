@@ -87,7 +87,7 @@ export function SchoolRecords({profile,expanded=false,category=""}:{profile:Prof
  run(async()=>{const entry={category:data.get("category"),title:String(data.get("title")).trim(),details:String(data.get("details")).trim(),date:localDate()};if(!entry.title||!entry.details)throw Error("Enter a title and details");
  await api("school/post",{room:r.room,data:await seal(await keyOf(r),r.room,"entry",JSON.stringify(entry))});form.reset();window.dispatchEvent(new Event("kinzo-school-published"));msg("Published")})}}>
  <select className={style} name="category" defaultValue={category||"Subject details"} aria-label="Record type">{categories.map(x=><option key={x}>{x}</option>)}</select>
- <input className={style} name="title" placeholder="Subject or title" maxLength={120} required/><textarea className={style} name="details" placeholder="Record details" maxLength={3000} required/><button disabled={busy} className="bg-teal-800 text-white rounded-lg p-2">Publish record</button></form></>}
+ <input className={style} name="title" placeholder="Subject or title" maxLength={120} required/><textarea className={style} name="details" placeholder="Record details" maxLength={3000} required/><button disabled={busy} className="kinzo-cta">Publish record</button></form></>}
  {!loaded ? <p>Loading records...</p> : !rows.length && <p>No published records yet.</p>}<ul>{rows.filter(x=>!x.sample&&(admin||!category||category.split("|").includes(x.category))).map(x=><li className="border-b py-2" key={x.id}><small>{x.category} · {x.date}</small><h3 className="font-bold">{x.title}</h3><p className="whitespace-pre-wrap">{x.details}</p></li>)}</ul></>}
  {message&&<p role="status">{message}</p>}</div>}</section>
 }

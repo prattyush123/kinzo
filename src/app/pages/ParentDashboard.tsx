@@ -5,7 +5,7 @@ import { ParentLearningPage } from './ParentLearningPage';
 import { ParentScreenTimePage } from './ParentScreenTimePage';
 import { ParentHealthPage } from './ParentHealthPage';
 import { ParentSettingsPage } from './ParentSettingsPage';
-import { ParentSOSAlert } from '../components/ParentSOSAlert';
+import { ParentSOSAlert, useFamilyAlert } from '../components/ParentSOSAlert';
 import { ParentERPPage } from './ParentERPPage';
 import { ParentEmergencyPage } from './ParentEmergencyPage';
 import { ParentNotificationsPage } from './ParentNotificationsPage';
@@ -26,6 +26,7 @@ interface ParentDashboardProps {
 type ParentPage = 'parent-home' | 'parent-learning' | 'parent-screentime' | 'parent-health' | 'parent-settings' | 'parent-emergency' | 'parent-notifications' | 'parent-erp' | 'parent-reports' | 'parent-chat' | 'parent-community' | 'growth-timeline';
 
 export function ParentDashboard({ onTabChange, onLogout, userName, onNavigateToLocation, onNavigateToReportCard }: ParentDashboardProps) {
+  const safety=useFamilyAlert();
   const [currentPage, setCurrentPage] = useState<ParentPage>('parent-home');
 
   useEffect(()=>{window.scrollTo(0,0)},[currentPage]);
@@ -84,7 +85,7 @@ export function ParentDashboard({ onTabChange, onLogout, userName, onNavigateToL
     }
     
     if (currentPage === 'parent-emergency') {
-      return <ParentEmergencyPage onTabChange={handleParentTabChange} onBack={handleBackToHome} />;
+      return <ParentEmergencyPage {...safety} onBack={handleBackToHome} />;
     }
     
     if (currentPage === 'parent-notifications') {
@@ -122,7 +123,7 @@ export function ParentDashboard({ onTabChange, onLogout, userName, onNavigateToL
   return (
     <div className="kinzo-shell" data-screen={currentPage}>
       {currentPage!=="parent-chat"&&<WorkspaceNav parent active={currentPage} go={handleParentTabChange}/>}
-      <ParentSOSAlert />
+      {currentPage!=="parent-emergency"&&safety.alert?.active&&<ParentSOSAlert childName={safety.alert.childName} onOpen={()=>setCurrentPage("parent-emergency")}/>}
       {renderPage()}
     </div>
   );

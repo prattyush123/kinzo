@@ -30,7 +30,7 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
           </Button>
           <div>
             <h1 className="font-bold text-lg leading-tight">School Configurations</h1>
-            <p className="text-xs text-muted-foreground">Module preferences</p>
+
           </div>
         </div>
       </div>
@@ -41,8 +41,8 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
             <Settings className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-800">Module settings</h2>
-            <p className="text-slate-500 text-sm">These choices are saved to your account. External services are not connected in this prototype.</p>
+
+            <p className="text-slate-500 text-sm">Preferences only. External services are disconnected.</p>
           </div>
         </div>
 
@@ -62,7 +62,7 @@ export function AdminPluginSettings({ onBack }: { onBack: () => void }) {
                     <Switch aria-label={plugin.name}
                       checked={plugin.enabled} 
                       onCheckedChange={() => togglePlugin(plugin.id)} 
-                      className="data-[state=checked]:bg-teal-700"
+                      className="data-[state=checked]:bg-sky-500"
                     />
                   </div>
                 </CardHeader>

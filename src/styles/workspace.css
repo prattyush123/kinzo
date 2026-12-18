@@ -49,7 +49,7 @@ button:disabled{cursor:default}
 .k-auth form p,.k-auth small{color:var(--k-text);font-size:13px;margin-top:10px;gap:7px}
 .k-auth small{margin-top:20px}
 .k-auth p[role=alert]{color:#a01335;background:#fff0f1;padding:10px;border-radius:12px}
-.k-action{gap:8px;border-radius:16px;background:linear-gradient(108deg,#65baff,#99e6c9);color:#102e47;width:100%;min-height:51px;font-weight:800;box-shadow:0 6px 16px #238ed921;transition:transform .2s,filter .2s}
+.k-action{gap:8px;border-radius:16px;background:var(--kinzo-action);color:#102e47;width:100%;min-height:51px;font-weight:800;box-shadow:0 6px 16px #238ed921;transition:transform .2s,filter .2s}
 .k-action:hover{filter:saturate(1.25);transform:translateY(-1px)}
 .k-auth .k-action{margin-top:22px}
 .k-header {background:#ffffffed;border-bottom:1px solid var(--k-line);position:sticky;top:0;z-index:32;}
@@ -190,7 +190,7 @@ button:disabled{cursor:default}
 .k-school-sky p,.k-school-sky h2{position:relative}
 .k-school-sky p{font-size:14px;color:#255978;font-weight:650}
 .k-school-sky h2{font-size:clamp(26px,3vw,37px);font-weight:850;letter-spacing:-.04em;margin:2px 0 12px}
-.k-school-sky button,.k-blank button{position:relative;background:#087566;color:white;padding:10px 18px;border-radius:14px;font-size:14px;font-weight:700}
+.k-school-sky button,.k-blank button{position:relative;padding:10px 18px;border-radius:14px;font-size:14px;font-weight:700}
 .k-counts,.k-shortcuts,.k-school-panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 26px}
 .k-counts>div,.k-shortcuts button,.k-school-panels section{background:white;border:1px solid var(--k-line);box-shadow:var(--k-shadow);border-radius:20px;padding:17px 19px}
 .k-counts>div{font-size:14px;color:var(--k-text);font-weight:600}
@@ -216,10 +216,10 @@ button:disabled{cursor:default}
 .k-admin table{overflow-wrap:anywhere}
 .k-mark-table code{display:block;max-width:24ch;font-size:12px}
 .k-register button[aria-pressed]{display:grid;place-items:center;gap:4px;flex:1;text-transform:capitalize;font-size:12px;font-weight:700}
-.k-register button[aria-pressed=true]{background:#087566}
-.k-register button[aria-pressed=true]:nth-child(2){background:#be2544}
-.k-register button[aria-pressed=true]:nth-child(3){background:#92550c}
-.k-register button[aria-pressed=true]:nth-child(4){background:#216e9e}
+.k-register button[aria-pressed=true]{background:#cef5e3;color:#175e4a;box-shadow:inset 0 0 0 2px #72c7a0}
+.k-register button[aria-pressed=true]:nth-child(2){background:#ffe5eb;color:#9c2042;box-shadow:inset 0 0 0 2px #fb8ba2}
+.k-register button[aria-pressed=true]:nth-child(3){background:#fff0cc;color:#814914;box-shadow:inset 0 0 0 2px #f5bc60}
+.k-register button[aria-pressed=true]:nth-child(4){background:#dff2ff;color:#1a5e8f;box-shadow:inset 0 0 0 2px #84bfeb}
 .k-roster [role=dialog]{max-height:90dvh;overflow:auto}
 @media(max-width:1150px){
  .k-work-head,.k-register>div:first-child>div:first-child,.k-grade-head,.k-roster>div:first-child>div:first-child{flex-direction:column;align-items:stretch;gap:14px}
@@ -258,7 +258,7 @@ button:disabled{cursor:default}
  .k-grade-head button,.k-work-switch button{font-size:13px;padding:6px}
  .k-grade-fields{gap:10px}
  .k-grade-fields :is(select,input){padding:9px 5px;font-size:14px}
- .k-work-switch{border-radius:16px}
+ .k-work-switch{border-radius:16px;width:100%}
 }
 @media(max-width:400px){
  .k-grade-fields{grid-template-columns:1fr}
@@ -282,11 +282,11 @@ button:disabled{cursor:default}
 .k-settings input,.k-settings select{border:1px solid #bfd5dd;width:100%;min-width:0;padding:10px 12px;border-radius:13px}
 .k-settings button{flex:none;min-height:44px;padding:10px 14px;background:#ebf6fc;color:#185e8a;border-radius:14px;font-size:14px;font-weight:700}
 .k-settings button svg{width:18px;height:18px}
-.k-settings button.primary{background:#077566;color:white}
+
 .k-settings button:disabled{opacity:.65}
 .k-settings button.logout{background:#fff0f1;color:#af2946;margin-top:20px}
 .k-settings footer,.k-link{margin-top:16px;justify-content:flex-end}
-.k-profile,.k-study,.k-safety-grid{overflow-wrap:anywhere;--color-slate-400:#526e85;--color-slate-500:#4a657a}
+.k-profile,.k-study{overflow-wrap:anywhere;--color-slate-400:#526e85;--color-slate-500:#4a657a}
 .k-profile .font-mono{font-size:14px;line-height:1.55;user-select:all}
 .k-profile .font-mono,.k-profile .font-mono+button{flex:none}
 .k-profile :has(> .font-mono){min-width:0;flex:1}
@@ -294,8 +294,6 @@ button:disabled{cursor:default}
 .k-learning-body>section{padding-inline:0;max-width:none}
 .k-erp-body>div>div[role=button]{height:100%}
 .k-study :is(.text-xs,.text-sm):is(.text-\[\#4CA1D9\],.text-\[\#88BCA1\]){color:#116c75}
-.k-safety-grid section{width:100%}
-.k-safety-grid section>p{color:var(--k-text);font-size:15px}
 .k-code:has(span){padding-bottom:22px}
 .k-code span{bottom:4px}
 .k-mean{display:block;border:none;appearance:none;height:10px;margin-top:10px;border-radius:99px;background:#e4eff4;overflow:hidden}
@@ -303,13 +301,10 @@ button:disabled{cursor:default}
 .k-mean::-webkit-progress-value{background:linear-gradient(90deg,#459ede,#4da98b);border-radius:99px}
 .k-mean::-moz-progress-bar{background:#328770;border-radius:99px}
 @media(min-width:840px){
- .k-settings>div,.k-study :is(.k-erp-body,.k-learning-body),.k-safety-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
- .k-safety-grid{max-width:1024px;margin:auto;align-content:start}
- .k-safety-grid>section:first-child{max-width:100%;grid-column:1/-1}
- .k-safety-grid>section:first-child button{max-width:300px}
+ .k-settings>div,.k-study :is(.k-erp-body,.k-learning-body){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
  .k-study{padding-top:18px}
  .k-study>div:first-child{border-radius:28px;margin-inline:24px}
- .k-study :is(.k-erp-body,.k-learning-body)>*,.k-safety-grid>*{margin-bottom:0;min-width:0}
+ .k-study :is(.k-erp-body,.k-learning-body)>*{margin-bottom:0;min-width:0}
  .k-erp-body>div:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}
  .k-erp-body>button{align-self:start}
  .k-learning-body>section{width:100%}

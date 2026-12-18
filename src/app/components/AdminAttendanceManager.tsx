@@ -9,9 +9,10 @@ import type {ConnectedStudent} from "../utils/supabase/attendance";
 interface AdminAttendanceManagerProps {
   adminId: string;
   schoolId: string;
+  onConnect:()=>void;
 }
 
-export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceManagerProps) {
+export function AdminAttendanceManager({ adminId, schoolId, onConnect }: AdminAttendanceManagerProps) {
   const [students, setStudents] = useState<ConnectedStudent[]>([]);
   const [selectedDate, setSelectedDate] = useState(localDate());
   const [attendance, setAttendance] = useState<{ [studentId: string]: 'present' | 'absent' | 'late' | 'holiday' }>({});
@@ -145,10 +146,7 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
       <div className="bg-white rounded-2xl p-8 text-center border border-slate-200">
         <Users className="w-16 h-16 text-slate-300 mx-auto mb-4" />
         <h3 className="text-lg font-bold text-slate-800 mb-2">No Students Connected</h3>
-        <p className="text-slate-500 mb-6">
-          Connect students to your admin portal to start marking attendance
-        </p>
-        <button className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition inline-flex items-center gap-2">
+        <button onClick={onConnect} className="kinzo-cta mt-4">
           <UserPlus className="w-5 h-5" />
           Connect Students
         </button>
@@ -166,10 +164,6 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
       {/* Header Controls */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-800 mb-1">Attendance Management</h2>
-            <p className="text-sm text-slate-500">Choose a date and mark each student. Save to update linked families.</p>
-          </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
               <Calendar className="w-4 h-4 text-slate-500" />
@@ -288,7 +282,7 @@ export function AdminAttendanceManager({ adminId, schoolId }: AdminAttendanceMan
         <button
           onClick={saveAttendance}
           disabled={saving || markedCount === 0}
-          className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 shadow-lg shadow-indigo-600/20"
+          className="kinzo-cta disabled:cursor-not-allowed"
         >
           {saving ? (
             <>

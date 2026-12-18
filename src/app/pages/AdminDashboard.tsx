@@ -130,7 +130,7 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
         {/* Header */}
         <header className="k-schoolbar">
           <button aria-label="Open menu" aria-expanded={sidebarOpen} className="md:hidden" onClick={()=>setSidebarOpen(true)}><Menu/></button>
-          <h2>{menuItems.find(i=>i.id===activeTab)?.label}</h2>
+          <h2>{activeTab==="overview"?"School dashboard":menuItems.find(i=>i.id===activeTab)?.label}</h2>
           <div className="k-account"><span>{userName||"Administrator"}</span><b>{(userName||"A").slice(0,1).toUpperCase()}</b></div>
         </header>
 
@@ -138,9 +138,9 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
         <div key={activeTab} className="k-schoolbody flex-1 overflow-y-auto">
           <div className="max-w-6xl mx-auto">
             {activeTab==="messages"&&<SchoolChat/>}
-            {activeTab === 'overview' && <AdminOverview onAction={setActiveModal} go={setActiveTab} analytics={onNavigateToAnalytics}/>}
+            {activeTab === 'overview' && <AdminOverview userName={userName} onAction={setActiveModal} go={setActiveTab} analytics={onNavigateToAnalytics}/>}
             {activeTab === 'students' && <AdminStudentConnector adminId={adminId} schoolId={schoolId} />}
-            {activeTab === 'attendance' && <AdminAttendanceManager adminId={adminId} schoolId={schoolId} />}
+            {activeTab === 'attendance' && <AdminAttendanceManager onConnect={()=>setActiveTab("students")} adminId={adminId} schoolId={schoolId} />}
             {activeTab === 'results' && <AdminResults students={students} isModal={false} />}
             {activeTab === 'assignments' && <AdminAssignmentsManager students={students} />}
             {activeTab === 'communications' && <AdminCommunications />}
@@ -279,7 +279,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
       
       {!generatedPlan && !isGenerating && (
         <>
-          <p className="text-sm text-slate-500 mb-4">Select students to analyze their ERP performance data and generate a highly personalized study schedule.</p>
+          <p className="text-sm text-slate-500 mb-4">Choose students for a revision plan.</p>
           <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl mb-6">
             {students.map(s => (
               <label key={s.id} className="flex items-center gap-3 p-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 cursor-pointer">
@@ -292,7 +292,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
               </label>
             ))}
           </div>
-          <button onClick={handleGenerate} className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl hover:bg-indigo-700 transition shadow-md">
+          <button onClick={handleGenerate} className="kinzo-cta w-full">
             Analyze Data & Generate Plan
           </button>
         </>
@@ -319,7 +319,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
           
           <div className="flex gap-4">
             <button onClick={() => setGeneratedPlan(null)} className="flex-1 bg-slate-100 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-200 transition">Regenerate</button>
-            <button onClick={handleDispatch} disabled={isGenerating} className="flex-[2] bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition shadow-md">
+            <button onClick={handleDispatch} disabled={isGenerating} className="kinzo-cta flex-[2]">
               {isGenerating ? 'Dispatching...' : 'Dispatch to Student ERP Portals'}
             </button>
           </div>
@@ -330,7 +330,7 @@ function GenerateSmartPlan({ students, onClose }: { students: any[], onClose: ()
 }
 
 // Sub-components for each tab
-function AdminOverview({onAction,go,analytics}:{onAction:(action:"upload"|"broadcast"|"discipline"|"smart-plan")=>void,go:(screen:AdminTab)=>void,analytics?:()=>void}) {
+function AdminOverview({userName,onAction,go,analytics}:{userName?:string|null,onAction:(action:"upload"|"broadcast"|"discipline"|"smart-plan")=>void,go:(screen:AdminTab)=>void,analytics?:()=>void}) {
   const roster=linkedStudents();
   const [seeding,seed]=useState(false);
   const demo=roster.filter(r=>r.demoId).length;
@@ -349,7 +349,7 @@ function AdminOverview({onAction,go,analytics}:{onAction:(action:"upload"|"broad
     <div className="k-school-sky">
       <SchoolHills/>
       <p>{new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</p>
-      <h2>School overview</h2>
+      <h2>{userName ? "Welcome, "+userName : "School overview"}</h2>
       <button onClick={()=>go("students")}>View students <ArrowRight size={17}/></button>
     </div>
     <div className="k-counts">
@@ -365,7 +365,7 @@ function AdminOverview({onAction,go,analytics}:{onAction:(action:"upload"|"broad
         <h3>Recent assignments</h3>
         {schoolTasks.length?schoolTasks.slice(0,4).map((t:any)=><button key={t.id} onClick={()=>go("assignments")}>
           <ClipboardCheck size={20}/><span>{t.title}<small>{t.subject} · Due {t.due}</small></span><ArrowRight size={16}/></button>):
-        <div className="k-blank"><BookOpenCheck/><strong>No school assignments yet</strong><p>Create a task for your students to get started.</p>
+        <div className="k-blank"><BookOpenCheck/><strong>No school assignments yet</strong>
           <button onClick={()=>go("assignments")}>Open assignments <ArrowRight size={16}/></button></div>}
       </section>
       <section><h3>Teacher tools</h3>
@@ -380,7 +380,7 @@ function AdminOverview({onAction,go,analytics}:{onAction:(action:"upload"|"broad
       {!accountStore.getItem("demo-roster-ready")&&<details className="rounded-2xl bg-sky-50 p-4">
         <summary className="cursor-pointer font-bold text-sky-900">Exhibition practice data</summary>
         <p className="my-3">Add 24 fictional students and 18 sample assignments to this account. Demo records are labeled and excluded from school broadcasts.</p>
-        <button className="rounded-xl bg-teal-800 px-4 py-3 font-bold text-white" disabled={seeding} onClick={async()=>{
+        <button className="kinzo-cta" disabled={seeding} onClick={async()=>{
           seed(true);
           try{const {seedDemoRoster}=await import("../data/seedDemoRoster");await seedDemoRoster();await write("demo-roster-ready","1");toast.success("Practice roster added")}
           catch{toast.error("Import interrupted. Retry to resume.")}
@@ -447,10 +447,6 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
       <div className="k-grade-head flex justify-between items-start mb-6">
-        <div>
-          <h3 className="text-lg font-bold text-slate-800 mb-2">Academic Grading System</h3>
-          <p className="text-sm text-slate-500 font-medium">Publish results to students and linked parents.</p>
-        </div>
         <div className="flex gap-2 p-1 bg-slate-100 rounded-lg">
           <button 
             onClick={() => setEntryMode('upload')}
@@ -469,7 +465,7 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
         <p className="my-2 text-sm">These results will be dated today. Matching tests for today will be corrected.</p>
         <div className="max-h-72 overflow-auto">{preview.map(r=><p key={r.id+r.subject} className="border-b py-3">{students.find(s=>s.id===r.id)?.name} · {r.subject} · {r.score} / {r.maxScore}</p>)}</div>
         <button disabled={isUploading} className="mr-4 p-3" onClick={()=>setPreview([])}>Discard</button>
-        <button disabled={isUploading} className="rounded-xl bg-teal-800 p-3 text-white" onClick={async()=>{
+        <button disabled={isUploading} className="kinzo-cta" onClick={async()=>{
           setIsUploading(true);
           try{
             await publishBatch(preview.map(({id,subject,score,maxScore})=>({id,category:"Marks",title:subject,
@@ -600,10 +596,10 @@ function AdminResults({ students, isModal }: { students: any[], isModal?: boolea
             </table>
           </div>
           
-          <p className="text-sm text-slate-600">A new score for the same subject, test and date replaces the displayed score. Clear scores to change tests.</p><div className="flex justify-end pt-4">
+          <p className="text-sm text-slate-600">A new score replaces the previous one for the same subject, test and date.</p><div className="flex justify-end pt-4">
             <button 
               disabled={saving} onClick={handleManualSave}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3 rounded-xl shadow-md transition-colors"
+              className="kinzo-cta"
             >
               Submit Results to ERP
             </button>
@@ -646,11 +642,8 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
   };
 
   return (
-    <div className="grid md:grid-cols-2 gap-6">
+    <div className={"grid gap-6 "+(recentBroadcasts.length?"lg:grid-cols-2":"max-w-2xl mx-auto")}>
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-        <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-indigo-500" /> New Broadcast
-        </h3>
         <div className="space-y-4">
           <div>
             <label className="text-sm font-bold text-slate-700 block mb-1.5">Students and linked parents</label>
@@ -687,14 +680,14 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
           <button 
             onClick={handleSend} aria-label="Send announcement"
             disabled={isSending||!recipient}
-            className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl hover:bg-indigo-700 transition shadow-md disabled:opacity-50"
+            className="kinzo-cta w-full"
           >
-            {isSending ? 'Sending...' : 'Send Announcement Now'}
+            {isSending ? 'Sending...' : 'Send announcement'}
           </button>
         </div>
       </div>
       
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+      {recentBroadcasts.length>0&&<div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
         <h3 className="text-lg font-bold text-slate-800 mb-6">Sent this session</h3>
         <div className="space-y-4">
           {recentBroadcasts.map((msg, i) => (
@@ -709,7 +702,7 @@ function AdminCommunications({ isModal }: { isModal?: boolean }) {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

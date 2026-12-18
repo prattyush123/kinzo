@@ -34,22 +34,22 @@ export function AnalyticsDashboard({onBack}:{onBack:()=>void}){
  const attendance=records?.map(list=>monthSummary(list,month))||[];
  const present=attendance.reduce((total,a)=>total+a.present+a.late,0);
  const total=present+attendance.reduce((total,a)=>total+a.absent,0);
- return <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-5 text-slate-800">
+ return <main className="kinzo-page min-h-screen bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-5 text-slate-800">
    <div className="mx-auto max-w-3xl space-y-6">
     <div className="flex items-center justify-between">
       <button aria-label="Back to admin" className="flex gap-2 rounded-2xl bg-white p-3 font-bold shadow-sm" onClick={onBack}><ArrowLeft/>Back</button>
-      <button className="flex gap-2 rounded-2xl bg-teal-800 p-3 font-bold text-white" onClick={()=>refresh(n=>n+1)}><RefreshCw size={20}/> Refresh</button>
+      <button className="kinzo-cta" onClick={()=>refresh(n=>n+1)}><RefreshCw size={20}/> Refresh</button>
     </div>
     <h1 className="text-3xl font-extrabold">Platform Analytics</h1>
     <div className="flex gap-2">{["School records","Practice roster"].map((label,i)=>
-      <button key={label} aria-pressed={demo===Boolean(i)} className={"rounded-full px-4 py-3 font-semibold "+(demo===Boolean(i)?"bg-teal-800 text-white":"bg-white shadow-sm")} onClick={()=>toggle(Boolean(i))}>{label}</button>)}</div>
+      <button key={label} aria-pressed={demo===Boolean(i)} className={"rounded-full px-4 py-3 font-semibold "+(demo===Boolean(i)?"kinzo-selected":"bg-white shadow-sm")} onClick={()=>toggle(Boolean(i))}>{label}</button>)}</div>
     {error?<p role="alert">Could not read school records. Select Refresh to try again.</p>:!records?<p role="status">Calculating results...</p>:<>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[
       ["Students",records.length],["Published marks",marks.length],["Attendance · "+month,total?Math.round(present*100/total)+"%":"No records"]
     ].map(([title,n])=><div key={title} className="last:col-span-2 sm:last:col-span-1 rounded-3xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-600">{title}</p><strong className="text-2xl text-teal-800">{n}</strong></div>)}</div>
     <section className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
       <h2 className="text-xl font-extrabold">Average by subject</h2>
-      <p className="text-sm text-slate-600">Each published result counts once, as a percentage of its maximum. Corrections replace earlier scores.</p>
+
       {!marks.length&&<p>No published results for this roster.</p>}
       {[...bySubject].map(([name,scores])=>{
         const mean=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);

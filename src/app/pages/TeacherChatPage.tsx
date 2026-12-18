@@ -11,9 +11,9 @@ export function SchoolChat(){
   const [choice,choose]=useStudent();
   const room=rooms.find(r=>r.room===choice)||rooms[0];
   if(!room)return <p className="p-5">Connect a student first.</p>;
-  return <section className="mx-auto mt-4 max-w-2xl rounded-[28px] bg-white p-5 shadow-sm">
-    <h2 className="text-xl font-extrabold">School messages</h2>
-    <p className="my-2 text-sm text-slate-600">Shared with the student, linked parent and school. Messages stay in this record.</p>
+  return <section className="k-message mx-auto mt-4 max-w-2xl rounded-[28px] bg-white p-5 shadow-sm">
+    {currentProfile()?.role!=="admin"&&<h2 className="text-xl font-extrabold">School messages</h2>}
+    <p className="my-2 text-sm text-slate-600">Visible to the student, parent and school.</p>
     {rooms.length>1?<select aria-label="Message student" className="w-full rounded-xl border p-3" value={room.room} onChange={e=>choose(e.target.value)}>
       {rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}
     </select>:<strong>{room.name}</strong>}
@@ -70,11 +70,11 @@ function Thread({room}:{room:ReturnType<typeof familyRooms>[number]}){
       finally{setSaving(false)}
     }}>
       <input aria-label="Message" className="min-w-0 flex-1 rounded-xl border p-3" placeholder="Write a message" disabled={saving} value={text} maxLength={1200} onChange={e=>{nonce.current=crypto.randomUUID();setText(e.target.value)}}/>
-      <button disabled={!text.trim()||saving} className="flex items-center gap-2 rounded-xl bg-teal-800 px-4 text-white disabled:opacity-60"><Send size={16}/>{saving?"Sending…":"Send"}</button>
+      <button disabled={!text.trim()||saving} className="kinzo-cta"><Send size={16}/>{saving?"Sending…":"Send"}</button>
     </form>
     {failure&&<p role="alert">{failure}</p>}
   </>;
 }
 export function TeacherChatPage({onBack}:{onBack:()=>void,teacher:any}){
- return <main className="min-h-screen bg-gradient-to-br from-sky-50 to-emerald-50 p-4 pb-40"><button className="flex gap-2 rounded-full bg-white p-3 font-bold" onClick={onBack}><ArrowLeft/>Back to ERP</button><SchoolChat/></main>
+ return <main className="kinzo-page min-h-screen bg-gradient-to-br from-sky-50 to-emerald-50 p-4 pb-40"><button className="flex gap-2 rounded-full bg-white p-3 font-bold" onClick={onBack}><ArrowLeft/>Back to ERP</button><SchoolChat/></main>
 }

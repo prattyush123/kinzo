@@ -101,7 +101,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
               </motion.div>
               <div>
                 <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">Learning Hub</h1>
-                <p className="text-sm text-slate-500 font-medium mt-0.5">Level up your skills</p>
+
               </div>
             </div>
 
@@ -301,7 +301,7 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
                 </div>
                 <div className="text-left">
                   <p className="font-extrabold text-lg">Dream to Skill Path</p>
-                  <p className="text-xs font-medium opacity-90 mt-0.5">Visualize your entire journey</p>
+
                 </div>
               </div>
               <div className="bg-white text-[#3A86FF] p-3 rounded-xl shadow-lg group-hover:translate-x-2 transition-transform">
@@ -311,14 +311,14 @@ export function LearningPage({ onTabChange, onNavigateToDreamToSkill, onNavigate
           </motion.button>
 
           <section className="rounded-3xl bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-extrabold">Learning activity</h2>
-            <p className="mt-1 text-sm text-slate-600">10 XP per completed lesson. Every 200 XP earns a level. Finish a subject to earn a trophy.</p>
+            <h2 className="text-lg font-extrabold">Lessons in the last 7 days</h2>
+
             <div className="my-4 flex justify-between">{Array.from({length:7},(_,i)=>{
               const d=new Date();d.setDate(d.getDate()+i-6);
               const total=completed.filter(l=>l.completedAt&&localDate(new Date(l.completedAt))===localDate(d)).length;
               return <div key={i} className="text-center text-xs"><strong className="mb-2 block rounded-xl bg-emerald-50 p-2 text-teal-800">{total}</strong>{d.toLocaleDateString("en",{weekday:"short"})}</div>
             })}</div>
-            <p className="text-sm">Lessons completed each day · Last 7 days</p>
+
             {trophies.map(s=><p className="mt-3 font-bold" key={s.id}>🏆 {s.name}</p>)}
           </section>
           <motion.div variants={itemVariants}>

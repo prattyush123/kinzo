@@ -60,12 +60,20 @@ button:disabled{cursor:default}
 .k-tabs button[aria-current]{background:linear-gradient(118deg,#dff3ff,#dcf7ed);color:#075f6a;font-weight:750}
 .k-tools,.k-secondary{gap:8px}
 .k-tools button{min-width:44px;background:#eff6ff;font-weight:700;position:relative;color:#225f95;padding:0 12px}
-.k-tools button:is([aria-label="Emergency SOS"],[aria-label="Family safety"]){background:#fff0f0;color:#ac1b3e}
+.k-tools button[aria-label="Family safety"]{background:#fff0f0;color:#ac1b3e}
 .k-tools b{position:absolute;top:-4px;right:-4px;color:white;background:#147497;border-radius:12px;min-width:18px;font-size:12px}
 .k-secondary{justify-content:end;max-width:940px;margin:auto;padding:10px 16px}
 .k-secondary button{background:white;border:1px solid var(--k-line)}
 .k-secondary button:first-child{margin-right:auto}
-.k-secondary button:last-child{color:#b11f3f}
+.k-secondary button{display:inline-flex;align-items:center}
+:is(.k-tools,.k-secondary) button:is([aria-label="Emergency SOS"],[aria-label="Ask Ava"]){
+  background:#d91e36;color:#fff;border:0;font-weight:750;box-shadow:0 3px 9px #bc19321a
+}
+:is(.k-tools,.k-secondary) button:is([aria-label="Emergency SOS"],[aria-label="Ask Ava"]):hover{background:#b8172d}
+@media(max-width:370px){
+  .k-secondary{padding-inline:8px;gap:6px}
+  .k-secondary button{padding:0 10px;font-size:13px}
+}
 @media(max-width:980px){
  .k-header>div{padding:10px 16px}.k-tabs button{padding:0 8px}
  .k-brand small{display:none}

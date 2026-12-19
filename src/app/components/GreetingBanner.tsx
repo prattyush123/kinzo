@@ -1,10 +1,11 @@
 import {useState} from "react";
 import {Copy,Check,Timer,BookOpen,HeartPulse,ClipboardList,Users,ArrowUpRight,CalendarDays,Plus} from "lucide-react";
 import {accountStore} from "../../auth/account";
+import {SchoolHills} from "./KinzoBrand";
 import {useLearning} from "../contexts/LearningContext";
 import {localDate} from "../data/academic.mjs";
 import {readGoals} from "./DreamToSkillCard";
-import {Actions,Bars,DeskAction,Pass,Shortcut,Welcome} from "./Dashboard";
+import {Actions,Bars,DeskAction,Welcome} from "./Dashboard";
 
 const shortNames:Record<string,string>={
   Mathematics:"Maths",Science:"Sci", "Social Science":"Social",History:"Hist",
@@ -41,21 +42,23 @@ function Progress(){
   </section>
 }
 
-function StudentPass({name,go}:{name:string,go:()=>void}){
+function StudentWelcome({name,go}:{name:string,go:(page:string)=>void}){
   const code=accountStore.getItem("student-code");
   const [message,setMessage]=useState("");
   async function copy(){
     try{await navigator.clipboard.writeText(code!);setMessage("Copied")}
     catch{setMessage("Select and copy the code.")}
   }
-  return <section className="desk-feature">
-    <div className="desk-row"><h2>Student pass</h2><Shortcut label="Profile" go={go}/></div>
-    <Pass title={name} subtitle="Kinzo">
+  return <section className="desk-feature desk-student">
+    <div className="desk-scene">
+      <SchoolHills/>
+      <Welcome name={name} profile={()=>go("profile")}/>
+      <button className="desk-primary" onClick={()=>go("screentime")}><Timer size={19}/><span>Focus time</span></button>
+    </div>
       {code&&<div className="desk-code"><div><small aria-live="polite">{message||"Student code"}</small>
         <code>{code}</code></div>
         <button aria-label="Copy student connection code" onClick={copy}>{message==="Copied"?<Check/>:<Copy/>}</button>
       </div>}
-    </Pass>
   </section>
 }
 
@@ -80,11 +83,10 @@ function Schedule({open}:{open:()=>void}){
 export function StudentHome({userName,go}:{userName?:string|null,go:(id:string)=>void}){
   const goals=readGoals();
   return <main className="desk">
-    <Welcome name={userName}><button className="desk-primary" onClick={()=>go("screentime")}><Timer size={19}/><span>Focus time</span></button></Welcome>
     <div className="desk-board">
       <div className="desk-pair">
+        <StudentWelcome name={userName||"Student"} go={go}/>
         <Progress/>
-        <StudentPass name={userName||"Student"} go={()=>go("profile")}/>
       </div>
       <Schedule open={()=>go("ai-study-planner")}/>
       <Actions title="Study tools">

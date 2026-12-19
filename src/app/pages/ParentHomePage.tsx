@@ -3,7 +3,7 @@ import {familyRooms} from "../../auth/family";
 import {MapPin,BookOpen,Timer,HeartPulse,ChartNoAxesCombined,Users,AlertCircle,CalendarDays,UserPlus,GraduationCap} from "lucide-react";
 import {usePublishedMarks} from "../components/usePublishedMarks";
 import {localDate,monthSummary} from "../data/academic.mjs";
-import {Actions,Bars,DeskAction,Pass,Shortcut,Welcome} from "../components/Dashboard";
+import {Actions,Bars,DeskAction,SchoolPanel,Shortcut,Welcome} from "../components/Dashboard";
 
 interface ParentHomePageProps {
   onTabChange:(tab:string)=>void;
@@ -46,17 +46,17 @@ export function ParentHomePage({onTabChange:go,userName,onNavigateToLocation}:Pa
         </section>
         <section className="desk-feature">
           <div className="desk-row"><h2>Attendance</h2><span>{new Date().toLocaleDateString("en-GB",{month:"long"})}</span></div>
-          <Pass title={student.name} subtitle={grade||"Linked student"}>
+          <SchoolPanel student title={student.name} subtitle={grade||"Linked student"}>
             <div className="desk-roll">
               {attendance.percentage===null?
                 <span>{loading?"Checking attendance…":error?"Attendance unavailable":"No attendance recorded this month"}</span>:
                 <><b>{attendance.percentage}%</b>
                   <span>{attendance.present} present · {attendance.late} late · {attendance.absent} absent</span></>}
             </div>
-          </Pass>
+          </SchoolPanel>
         </section>
       </div>:<section className="desk-connect">
-        <Pass title="Connect a child" subtitle="Family access"/>
+        <SchoolPanel title="Connect a child" subtitle="Family access"/>
         <div><p>Enter the student code from your child’s Home or Profile page.</p>
           <button className="kinzo-cta" onClick={()=>go("parent-erp")}><UserPlus size={19}/>Connect a child</button></div>
       </section>}

@@ -2,13 +2,14 @@ import {useState,type ReactNode} from "react";
 import {ArrowUpRight,ChevronRight,type LucideIcon} from "lucide-react";
 import {SchoolHills} from "./KinzoBrand";
 
-export function Welcome({name,children}:{name?:string|null,children?:ReactNode}){
+export function Welcome({name,children,profile}:{name?:string|null,children?:ReactNode,profile?:()=>void}){
   const now=new Date(),hour=now.getHours();
   const greeting=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
   return <header className="desk-title">
+    {profile&&<button className="desk-avatar" aria-label="Open my profile" onClick={profile}>{name?.trim()[0]?.toUpperCase()||"K"}</button>}
     <div>
       <p>{now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</p>
-      <h1>{greeting}{name?", "+name.trim().split(/\s+/)[0]:""}</h1>
+      <h1>{greeting}{name?", "+(profile?name:name.trim().split(/\s+/)[0]):""}</h1>
     </div>
     {children}
   </header>
@@ -32,13 +33,16 @@ export function Shortcut({label,go}:{label:string,go:()=>void}){
   return <button className="desk-shortcut" onClick={go}>{label}<ArrowUpRight size={17}/></button>
 }
 
-export function Pass({title,subtitle,children}:{title:string,subtitle:string,children?:ReactNode}){
-  return <div className="desk-stack">
-    <div className="desk-pass">
+export function SchoolPanel({title,subtitle,children,student=false}:{title:string,subtitle:string,children?:ReactNode,student?:boolean}){
+  return <div className="desk-school">
+    <div className="desk-scene">
       <SchoolHills/>
-      <div><small>{subtitle}</small><strong>{title}</strong></div>
-      {children}
+      <div>
+        {student&&<span className="desk-avatar" aria-hidden="true">{title.trim()[0]?.toUpperCase()}</span>}
+        <small>{subtitle}</small><strong>{title}</strong>
+      </div>
     </div>
+    {children}
   </div>
 }
 

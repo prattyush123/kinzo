@@ -1,4 +1,4 @@
-import {Actions,Bars,DeskAction,Pass,Shortcut,Welcome} from "../components/Dashboard";
+import {Actions,Bars,DeskAction,SchoolPanel,Shortcut,Welcome} from "../components/Dashboard";
 import {KinzoBrand} from "../components/KinzoBrand";
 import {LayoutDashboard,ClipboardCheck,BookOpenCheck,ChartNoAxesColumn,Settings2} from "lucide-react";
 import {MarkHistory} from "../components/MarkHistory";
@@ -399,9 +399,9 @@ function AdminOverview({userName,onAction,go,analytics}:{userName?:string|null,o
           <div className="desk-row"><h2>{showingDemo?"Demo assignments":"Assignments"}</h2>
             <Shortcut label="Manage" go={()=>go("assignments")}/>
           </div>
-          <Pass title={shown.length?shown[0].title:"No assignments yet"} subtitle={shown.length?"Most recent":"Schoolwork"}>
+          <SchoolPanel title={shown.length?shown[0].title:"No assignments yet"} subtitle={shown.length?"Most recent":"Schoolwork"}>
             {shown.length?<p>{shown[0].subject} · Due {shown[0].due}</p>:<button onClick={()=>go("assignments")}><Plus size={17}/>Create assignment</button>}
-          </Pass>
+          </SchoolPanel>
         </section>
       </div>
       <Actions title="Classroom">

@@ -1,59 +1,77 @@
 import {useStudent} from "../components/useStudent";
 import {familyRooms} from "../../auth/family";
-import {MapPin,BookOpen,Timer,HeartPulse,ChartNoAxesCombined,Users,ChevronRight,AlertCircle,CalendarDays} from "lucide-react";
-import {SchoolHills} from "../components/KinzoBrand";
+import {MapPin,BookOpen,Timer,HeartPulse,ChartNoAxesCombined,Users,AlertCircle,CalendarDays,UserPlus,GraduationCap} from "lucide-react";
 import {usePublishedMarks} from "../components/usePublishedMarks";
 import {localDate,monthSummary} from "../data/academic.mjs";
+import {Actions,Bars,DeskAction,Pass,Shortcut,Welcome} from "../components/Dashboard";
 
 interface ParentHomePageProps {
-  onTabChange: (tab: string) => void;
-  onLogout: () => void;
-  userName?: string | null;
-  onNavigateToLocation?: () => void;
-  onNavigateToReportCard?: () => void;
+  onTabChange:(tab:string)=>void;
+  onLogout:()=>void;
+  userName?:string|null;
+  onNavigateToLocation?:()=>void;
+  onNavigateToReportCard?:()=>void;
 }
 
-export function ParentHomePage({ onTabChange, onLogout, userName, onNavigateToLocation, onNavigateToReportCard }: ParentHomePageProps) {
+export function ParentHomePage({onTabChange:go,userName,onNavigateToLocation}:ParentHomePageProps){
   const rooms=familyRooms();
   const [selected,select]=useStudent();
   const student=rooms.find(r=>r.room===selected)||rooms[0];
-  const childName=student?.name||"Connect a child";
-
   const {rows,marks,error,loading}=usePublishedMarks(student?.room);
-  const childGrade=student?(rows.find(r=>r.category==="Enrolment")?.details||"Linked student"):"Open ERP to get started";
+  const grade=rows.find(r=>r.category==="Enrolment")?.details;
   const attendance=monthSummary(rows,localDate().slice(0,7));
-
-  const actions=[
-    ["Open ERP",BookOpen,()=>onTabChange("parent-erp")],
-    ["Reports",ChartNoAxesCombined,()=>onTabChange("parent-reports")],
-    ["Focus time",Timer,()=>onTabChange("parent-screentime")],
-    ["Health & Activity",HeartPulse,()=>onTabChange("parent-health")],
-    ["Location",MapPin,onNavigateToLocation],
-    ["SOS Status",AlertCircle,()=>onTabChange("parent-emergency")],
-    ["Growth Timeline",CalendarDays,()=>onTabChange("growth-timeline")],
-    ["Parent Community",Users,()=>onTabChange("parent-community")]
-  ] as const;
-  return <>
-    <section className="k-welcome k-family">
-      <div className="k-sky">
-        <SchoolHills/>
-        <p>Welcome, {userName||"Parent"}</p>
-        {rooms.length>1?<select aria-label="Student" value={selected} onChange={e=>select(e.target.value)}>
-          {rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}
-        </select>:<h1>{childName}</h1>}
-        <strong>{childGrade}</strong>
-      </div>
-      {error&&<p role="alert">{error}</p>}
-      {loading?<p role="status">Loading school records...</p>:student?<div className="k-summary">
-        <button onClick={()=>onTabChange("parent-erp")}>Latest result<strong>{marks.length?marks[0].score+" / "+marks[0].max:"—"}</strong><span>{marks[0]?.subject||"No marks yet"}</span></button>
-        <button onClick={()=>onTabChange("parent-erp")}>Attendance<strong>{attendance.percentage===null?"—":attendance.percentage+"%"}</strong><span>This month</span></button>
-        <button className="k-action" onClick={()=>onTabChange("parent-learning")}>Learning progress <ChevronRight size={18}/></button>
-      </div>:<div className="k-start"><h2>Link your child’s account</h2><p>Use the student code from their Home or Profile page to see school updates here.</p><button className="k-action" onClick={()=>onTabChange("parent-erp")}>Connect a child <ChevronRight size={18}/></button></div>}
-    </section>
-    <div className="k-home-grid k-family-grid">
-      {actions.map(([name,Icon,go])=><button key={name} onClick={go}>
-        <span><Icon/></span><strong>{name}</strong><ChevronRight size={18}/>
-      </button>)}
+  const points=marks.slice(0,7).reverse().map(m=>({
+    label:new Date(m.date+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}),
+    detail:m.subject+" · "+m.assessment.replaceAll("-"," ")+" · "+m.score+" / "+m.max,
+    value:m.score*100/m.max
+  }));
+  return <main className="desk">
+    <Welcome name={userName}>
+      {rooms.length>1&&<select className="desk-select" aria-label="Student" value={student.room} onChange={e=>select(e.target.value)}>
+        {rooms.map(r=><option key={r.room} value={r.room}>{r.name}</option>)}
+      </select>}
+      <button className="desk-primary" onClick={()=>go("parent-erp")}><BookOpen size={18}/><span>Open ERP</span></button>
+    </Welcome>
+    {error&&<p role="alert">{error}</p>}
+    <div className="desk-board">
+      {student?<div className="desk-pair" key={student.room}>
+        <section className="desk-feature">
+          <div className="desk-row"><h2>Latest result</h2><Shortcut label="Reports" go={()=>go("parent-reports")}/></div>
+          {marks.length?<><div className="desk-number">{marks[0].score+" / "+marks[0].max}<small>{marks[0].subject}</small></div>
+            {points.length===1?<div className="desk-result">
+              <div><span>{marks[0].assessment.replaceAll("-"," ")} · {points[0].label}</span><b>{Math.round(points[0].value)}%</b></div>
+              <div aria-hidden="true"><i style={{width:points[0].value+"%"}}/></div>
+            </div>:<Bars label="Recent results by date" points={points} limit={100}/>}</>:
+            <p className="desk-fallback">{loading?"Checking results…":error?"Results unavailable":"No marks yet"}</p>}
+        </section>
+        <section className="desk-feature">
+          <div className="desk-row"><h2>Attendance</h2><span>{new Date().toLocaleDateString("en-GB",{month:"long"})}</span></div>
+          <Pass title={student.name} subtitle={grade||"Linked student"}>
+            <div className="desk-roll">
+              {attendance.percentage===null?
+                <span>{loading?"Checking attendance…":error?"Attendance unavailable":"No attendance recorded this month"}</span>:
+                <><b>{attendance.percentage}%</b>
+                  <span>{attendance.present} present · {attendance.late} late · {attendance.absent} absent</span></>}
+            </div>
+          </Pass>
+        </section>
+      </div>:<section className="desk-connect">
+        <Pass title="Connect a child" subtitle="Family access"/>
+        <div><p>Enter the student code from your child’s Home or Profile page.</p>
+          <button className="kinzo-cta" onClick={()=>go("parent-erp")}><UserPlus size={19}/>Connect a child</button></div>
+      </section>}
+      <Actions title="Learning">
+        <DeskAction label="Learning progress" icon={GraduationCap} go={()=>go("parent-learning")}/>
+        <DeskAction label="Growth Timeline" icon={CalendarDays} go={()=>go("growth-timeline")}/>
+        <DeskAction label="Focus time" icon={Timer} go={()=>go("parent-screentime")}/>
+        {!student&&<DeskAction label="Reports" icon={ChartNoAxesCombined} go={()=>go("parent-reports")}/>}
+      </Actions>
+      <Actions title="Family">
+        <DeskAction label="Health & Activity" icon={HeartPulse} go={()=>go("parent-health")}/>
+        <DeskAction label="Location" icon={MapPin} go={onNavigateToLocation||(()=>go('parent-emergency'))}/>
+        <DeskAction label="SOS Status" icon={AlertCircle} go={()=>go("parent-emergency")}/>
+        <DeskAction label="Parent Community" icon={Users} go={()=>go("parent-community")}/>
+      </Actions>
     </div>
-  </>;
+  </main>
 }

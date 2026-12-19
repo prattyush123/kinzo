@@ -1,12 +1,12 @@
 /* Shared actions and family cards */
 :root{--kinzo-action:linear-gradient(108deg,#65baff,#99e6c9)}
-.kinzo-cta,.k-settings button.primary,.k-school-sky button,.k-blank button{
+.kinzo-cta,.k-settings button.primary{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:46px;border-radius:16px;padding:11px 18px;background:var(--kinzo-action);
   color:#102e47;font-size:15px;font-weight:800;line-height:1.35;box-shadow:0 5px 14px #267fba1c;
   transition:filter .18s,box-shadow .18s;
 }
-.kinzo-cta:not(:disabled):hover,.k-settings button.primary:hover,.k-school-sky button:hover,.k-blank button:hover{
+.kinzo-cta:not(:disabled):hover,.k-settings button.primary:hover{
   background:var(--kinzo-action);color:#102e47;filter:saturate(1.2);box-shadow:0 6px 20px #2073a52b
 }
 .kinzo-cta:disabled,.k-settings button.primary:disabled{background:#e6eff5;color:#51677b;opacity:1;box-shadow:none;cursor:not-allowed}
@@ -124,7 +124,6 @@
 .k-work-head{background:#f5f9fc}
 .k-grade-head .bg-white{background:linear-gradient(115deg,#d8efff,#d9f9eb);color:#194e67}
 .k-register>div:first-child>div:first-child>div{width:100%;justify-content:space-between}
-.k-admin .k-school-sky h2{max-width:70%}
 .k-message input{width:100%;min-height:46px}
 .k-message button.kinzo-cta{padding-inline:14px}
 @media print{.kinzo-page{background:white}.kinzo-page section,.kinzo-page article,.kinzo-page .shadow-sm{box-shadow:none}}
@@ -133,7 +132,6 @@
 .k-grade-head button{padding-inline:8px}
 .k-register>div:first-child>div:first-child>div>button{background:#ddf6ec;color:#12614f}
 @media(max-width:460px){
-  .k-admin .k-school-sky h2{max-width:100%;font-size:22px}
   .k-work-switch button,.k-grade-head button{min-width:0;font-size:13px;padding-inline:5px}
 }
 

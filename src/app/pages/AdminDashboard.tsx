@@ -1,5 +1,6 @@
-import {KinzoBrand,SchoolHills} from "../components/KinzoBrand";
-import {LayoutDashboard,ArrowRight,ClipboardCheck,BookOpenCheck,ChartNoAxesColumn,Settings2} from "lucide-react";
+import {Actions,Bars,DeskAction,Pass,Shortcut,Welcome} from "../components/Dashboard";
+import {KinzoBrand} from "../components/KinzoBrand";
+import {LayoutDashboard,ClipboardCheck,BookOpenCheck,ChartNoAxesColumn,Settings2} from "lucide-react";
 import {MarkHistory} from "../components/MarkHistory";
 import {SchoolChat} from "./TeacherChatPage";
 import {readSchoolUpdates} from "../../auth/family";
@@ -7,7 +8,7 @@ import {parseMarks,localDate,currentRecords,publishedMarks} from "../data/academ
 import {SchoolRecords,linkedStudents,publishBatch,publishSchoolRecord} from "../components/SchoolRecords";
 import {currentProfile} from "../../auth/account";
 import { accountStore,write } from "../../auth/account";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Users, Calendar, FileText, Megaphone, ShieldAlert, BarChart3, Upload, MessageSquare, Menu, X, LogOut, Bell, Search, GraduationCap, Server, Plus, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Toaster, toast } from 'sonner';
@@ -28,6 +29,18 @@ type AdminTab = 'overview' | 'messages' | 'students' | 'attendance' | 'results' 
 export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalytics, onNavigateToPlugins }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const content=useRef<HTMLElement>(null);
+  const menuToggle=useRef<HTMLButtonElement>(null);
+
+  useEffect(()=>{
+    const main=content.current;
+    if(!sidebarOpen||!main)return;
+    main.inert=true;
+    return ()=>{
+      main.inert=false;
+      menuToggle.current?.focus();
+    };
+  },[sidebarOpen]);
   
   useEffect(()=>{
     function close(e:KeyboardEvent){
@@ -65,24 +78,25 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
     <div className="k-admin min-h-screen flex" data-tab={activeTab}>
       <Toaster position="top-center" />
       
-      {/* Mobile Sidebar Overlay */}
+      {/* Navigation drawer */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/50 z-40 md:hidden"
+            className="fixed inset-0 bg-slate-900/50 z-40"
             onClick={() => setSidebarOpen(false)}
           />
         )}
       </AnimatePresence>
 
       {/* Sidebar */}
-      <motion.aside data-open={sidebarOpen}
-        className={`fixed md:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-200 z-50 flex flex-col transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+      {sidebarOpen&&<motion.aside data-open="true" aria-label="Admin menu"
+        initial={{x:"-100%"}} animate={{x:0}} transition={{duration:0.18}}
+        className="fixed top-0 left-0 h-screen w-72 bg-white border-r border-slate-200 z-50 flex flex-col"
       >
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
           <KinzoBrand role="Admin"/>
-          <button aria-label="Close menu" onClick={() => setSidebarOpen(false)} className="md:hidden p-2 text-slate-400 hover:bg-slate-100 rounded-full">
+          <button autoFocus aria-label="Close menu" onClick={() => setSidebarOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -123,13 +137,19 @@ export function AdminDashboard({ onLogout, userName, userId, onNavigateToAnalyti
             Sign Out
           </button>
         </div>
-      </motion.aside>
+      </motion.aside>}
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden h-dvh">
+      <main ref={content} className="flex-1 flex flex-col min-w-0 overflow-hidden h-dvh">
         {/* Header */}
         <header className="k-schoolbar">
-          <button aria-label="Open menu" aria-expanded={sidebarOpen} className="md:hidden" onClick={()=>setSidebarOpen(true)}><Menu/></button>
+          <button ref={menuToggle} aria-label="Open menu" aria-expanded={sidebarOpen} onClick={()=>setSidebarOpen(true)}><Menu/></button>
+          <KinzoBrand role="Admin"/>
+          <nav className="k-tabs" aria-label="School dashboard">
+            {([["overview","Home"],["students","Students"],["attendance","Attendance"],["results","Marks"],["assignments","Assignments"]] as const).map(([id,title])=>
+              <button key={id} aria-current={activeTab===id?"page":undefined} onClick={()=>setActiveTab(id)}>{title}</button>
+            )}
+          </nav>
           <h2>{activeTab==="overview"?"School dashboard":menuItems.find(i=>i.id===activeTab)?.label}</h2>
           <div className="k-account"><span>{userName||"Administrator"}</span><b>{(userName||"A").slice(0,1).toUpperCase()}</b></div>
         </header>
@@ -336,45 +356,68 @@ function AdminOverview({userName,onAction,go,analytics}:{userName?:string|null,o
   const demo=roster.filter(r=>r.demoId).length;
   const tasks=JSON.parse(accountStore.getItem("kinzo_assignments")||"[]");
   const samples=tasks.filter((t:any)=>t.id.startsWith("exhibition-task-")).length;
-  const enrolled=roster.filter(r=>!r.demoId);
   const schoolTasks=tasks.filter((t:{id:string})=>!t.id.startsWith("exhibition-task-"));
-  const classes=new Set(enrolled.map(r=>r.classSection).filter(Boolean));
-  const shortcuts=[
-    ["Take attendance","attendance",Calendar],
-    ["Enter marks","results",BookOpenCheck],
-    ["Manage assignments","assignments",ClipboardCheck],
-    ["Send a notice","communications",Megaphone]
-  ] as const;
-  return <div className="k-school-home">
-    <div className="k-school-sky">
-      <SchoolHills/>
-      <p>{new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</p>
-      <h2>{userName ? "Welcome, "+userName : "School overview"}</h2>
-      <button onClick={()=>go("students")}>View students <ArrowRight size={17}/></button>
+  const [practice,setPractice]=useState(false);
+  const showingDemo=practice&&demo>0;
+  const students=roster.filter(r=>Boolean(r.demoId)===showingDemo);
+  const grouped=new Map<string,number>();
+  for(const student of students){
+    const label=student.classSection||"Unassigned";
+    grouped.set(label,(grouped.get(label)||0)+1);
+  }
+  const points=Array.from(grouped,([label,value])=>({label,value,detail:label+" · "+value+(value===1?" student":" students")}))
+    .sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label));
+  if(points.length>7){
+    const value=points.splice(6).reduce((sum,p)=>sum+p.value,0);
+    points.push({label:"Other",value,detail:"Other classes · "+value});
+  }
+  const onlyClass=points.length===1?students[0].classSection:null;
+  const shown=showingDemo?tasks.filter((t:any)=>t.id.startsWith("exhibition-task-")):schoolTasks;
+  return <div className="desk">
+    <Welcome name={userName}>
+      <button className="desk-primary" onClick={()=>go("attendance")}><Calendar size={18}/><span>Take attendance</span></button>
+    </Welcome>
+    <div className="desk-board">
+      <div className="desk-pair">
+        <section className="desk-feature">
+          <div className="desk-row"><h2>{points.length>1?"Students by class":onlyClass?"Class "+onlyClass:"Class roster"}</h2>
+            {demo>0&&<select aria-label="Overview roster" value={showingDemo?"demo":"school"} onChange={e=>setPractice(e.target.value==="demo")}>
+              <option value="school">School</option><option value="demo">Demo</option>
+            </select>}
+          </div>
+          <div className="desk-number">{students.length}<small>{showingDemo?"demo ":""}{students.length===1?"student":"students"}</small></div>
+          {points.length>1?<Bars key={String(showingDemo)} label="Class sizes" points={points}/>:
+            <div className="desk-roster">
+              {students.slice(0,3).map(r=><button key={r.room} onClick={()=>go("students")}>
+                <b>{r.name.slice(0,1).toUpperCase()}</b>{r.name}{r.rollNumber&&<small>Roll {r.rollNumber}</small>}
+              </button>)}
+              {students.length>3&&<Shortcut label="View roster" go={()=>go("students")}/>}
+              {!students.length&&<Shortcut label="Connect student" go={()=>go("students")}/>}
+            </div>}
+        </section>
+        <section className="desk-feature">
+          <div className="desk-row"><h2>{showingDemo?"Demo assignments":"Assignments"}</h2>
+            <Shortcut label="Manage" go={()=>go("assignments")}/>
+          </div>
+          <Pass title={shown.length?shown[0].title:"No assignments yet"} subtitle={shown.length?"Most recent":"Schoolwork"}>
+            {shown.length?<p>{shown[0].subject} · Due {shown[0].due}</p>:<button onClick={()=>go("assignments")}><Plus size={17}/>Create assignment</button>}
+          </Pass>
+        </section>
+      </div>
+      <Actions title="Classroom">
+        <DeskAction icon={Users} label="View students" go={()=>go("students")}/>
+        <DeskAction icon={BookOpenCheck} label="Enter marks" go={()=>go("results")}/>
+        <DeskAction icon={Megaphone} label="Send a notice" go={()=>onAction("broadcast")}/>
+        <DeskAction icon={ChartNoAxesColumn} label="View performance" go={()=>analytics?.()}/>
+      </Actions>
+      <Actions title="Teacher tools">
+        <DeskAction icon={GraduationCap} label="Revision plans" go={()=>onAction("smart-plan")}/>
+        <DeskAction icon={Upload} label="Import marks" go={()=>onAction("upload")}/>
+        <DeskAction icon={ShieldAlert} label="Discipline reports" go={()=>onAction("discipline")}/>
+        <DeskAction icon={MessageSquare} label="School messages" go={()=>go("messages")}/>
+      </Actions>
     </div>
-    <div className="k-counts">
-      {[[enrolled.length,"Student records"],[classes.size,"Classes"],[schoolTasks.length,"Assignments"],[demo,"Demo students"]].map(([n,title])=>
-        <div key={title}><strong>{n}</strong>{title}</div>)}
-    </div>
-    <h3>Quick actions</h3>
-    <div className="k-shortcuts">
-      {shortcuts.map(([label,id,Icon])=><button key={id} onClick={()=>id==="communications"?onAction("broadcast"):go(id)}><Icon size={22}/>{label}<ArrowRight size={16}/></button>)}
-    </div>
-    <div className="k-school-panels">
-      <section>
-        <h3>Recent assignments</h3>
-        {schoolTasks.length?schoolTasks.slice(0,4).map((t:any)=><button key={t.id} onClick={()=>go("assignments")}>
-          <ClipboardCheck size={20}/><span>{t.title}<small>{t.subject} · Due {t.due}</small></span><ArrowRight size={16}/></button>):
-        <div className="k-blank"><BookOpenCheck/><strong>No school assignments yet</strong>
-          <button onClick={()=>go("assignments")}>Open assignments <ArrowRight size={16}/></button></div>}
-      </section>
-      <section><h3>Teacher tools</h3>
-        <button onClick={()=>onAction("smart-plan")}><GraduationCap/>Create revision plans<ArrowRight/></button>
-        <button onClick={()=>onAction("upload")}><Upload/>Bulk Upload Results<ArrowRight/></button>
-        <button onClick={()=>onAction("discipline")}><ShieldAlert/>Discipline Report Entry<ArrowRight/></button>
-        <button onClick={analytics}><ChartNoAxesColumn/>View performance<ArrowRight/></button>
-      </section>
-    </div>
+
     <div className="k-practice">
       {demo>0&&<p>Practice roster · {demo} students and {samples} assignments. Excluded from school totals.</p>}
       {!accountStore.getItem("demo-roster-ready")&&<details className="rounded-2xl bg-sky-50 p-4">

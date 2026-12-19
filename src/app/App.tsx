@@ -1,4 +1,3 @@
-import {Users,ClipboardList} from "lucide-react";
 import {WorkspaceNav} from "./components/WorkspaceNav";
 import {localDate} from "./data/academic.mjs";
 import {accountStore as sessionStore} from "../auth/account";
@@ -22,12 +21,7 @@ const GrowthTimelinePage=lazy(()=>import("./pages/GrowthTimelinePage").then(m=>(
 const SkillDetailPage=lazy(()=>import("./pages/SkillDetailPage").then(m=>({default:m.SkillDetailPage})));
 const SubjectDetailPage=lazy(()=>import("./pages/SubjectDetailPage").then(m=>({default:m.SubjectDetailPage})));
 const CourseDetailPage=lazy(()=>import("./pages/CourseDetailPage").then(m=>({default:m.CourseDetailPage})));
-import { GreetingBanner } from "./components/GreetingBanner";
-import { QuickStats } from "./components/QuickStats";
-import { DreamToSkillCard } from "./components/DreamToSkillCard";
-import { ScreenTimeCard } from "./components/ScreenTimeCard";
-import { TimetableCard } from "./components/TimetableCard";
-import { HealthChartCard } from "./components/HealthChartCard";
+import {StudentHome} from "./components/GreetingBanner";
 const DreamToSkillPage=lazy(()=>import("./pages/DreamToSkillPage").then(m=>({default:m.DreamToSkillPage})));
 const ScreenTimePage=lazy(()=>import("./pages/ScreenTimePage").then(m=>({default:m.ScreenTimePage})));
 const TimetablePage=lazy(()=>import("./pages/TimetablePage").then(m=>({default:m.TimetablePage})));
@@ -654,15 +648,7 @@ function MainApp({profile}: {profile: Profile}) {
           onDismiss={dismissNotification}
         />
 
-        <GreetingBanner userName={currentUserName}/>
-        <div className="k-home-grid">
-          <DreamToSkillCard onClick={()=>setCurrentPage("dreamtoskill")}/>
-          <ScreenTimeCard onClick={()=>setCurrentPage("screentime")}/>
-          <TimetableCard onClick={()=>setCurrentPage("ai-study-planner")}/>
-          <HealthChartCard onClick={()=>setCurrentPage("healthchart")}/>
-          <button onClick={()=>setCurrentPage("studyroom")}><span><Users/></span><strong>Study Room</strong><p>Timer &amp; practice chat</p></button>
-          <button onClick={()=>setCurrentPage("assignments")}><span><ClipboardList/></span><strong>Assignments</strong><p>View tasks and feedback</p></button>
-        </div>
+        <StudentHome userName={currentUserName} go={handleTabChange}/>
       </>
     );
   }

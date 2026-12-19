@@ -66,52 +66,9 @@ button:disabled{cursor:default}
 .k-secondary button{background:white;border:1px solid var(--k-line)}
 .k-secondary button:first-child{margin-right:auto}
 .k-secondary button:last-child{color:#b11f3f}
-.k-welcome,.k-home-grid{width:min(calc(100% - 44px),1080px);margin:auto;}
-.k-welcome{position:relative;isolation:isolate;display:grid;grid-template-columns:1.25fr 1fr;margin-block:30px 22px;border-radius:30px;overflow:hidden;background:white;box-shadow:var(--k-shadow);border:1px solid white}
-.k-sky{display:flex;position:relative;isolation:isolate;flex-direction:column;justify-content:center;background:linear-gradient(115deg,#d7efff 0%,#e2f8f7 70%,#cff4e9);min-height:235px;padding:32px 32% 32px 36px}
-.k-sky .k-hills{width:65%;z-index:-1}
-.k-sky h1,.k-sky select{font-size:clamp(30px,3.3vw,42px);letter-spacing:-.045em;font-weight:800;line-height:1.13;text-wrap:balance;overflow-wrap:anywhere}
-.k-sky p,.k-sky>strong{font-size:15px;color:#315d76;font-weight:600;margin-bottom:8px;overflow-wrap:anywhere}
-.k-sky>strong {margin:8px 0 0}
-.k-sky select{max-width:100%;font-size:24px;background:white;padding:9px;border-radius:14px}
-.k-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:26px;gap:16px}
-.k-summary>div,.k-summary>button:not(.k-action){display:flex;align-items:center;gap:12px;padding:16px;color:#305d7d;background:#eff8ff;border-radius:20px;text-align:left;font-size:14px;font-weight:600;line-height:1.35}
-.k-summary>div:nth-child(2),.k-summary>button:nth-child(2){background:#ecfaf5;color:#176351}
-.k-summary svg{flex:none}
-.k-summary strong{display:block;margin-top:3px;color:var(--k-navy);font-size:25px;font-weight:800;letter-spacing:-.03em}
-.k-summary small{font-size:16px;font-weight:600;color:#536981}
-.k-summary .k-code{grid-column:1/-1;background:#f5f6ff;color:#425787;justify-content:space-between;position:relative}
-.k-code strong{font-size:clamp(13px,1.24vw,16px);font-family:ui-monospace,Consolas,monospace;letter-spacing:0;user-select:all;overflow-wrap:anywhere}
-.k-code button{display:grid;place-items:center;background:white;border:1px solid #e0e7fd;width:44px;height:44px;border-radius:14px;flex:none}
-.k-code button svg{width:19px}
-.k-code span{position:absolute;bottom:0;left:16px;font-size:12px}
-.k-home-grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:52px}
-.k-home-grid>button{display:flex;flex-direction:column;align-items:start;border-radius:24px;border:1px solid #e3edf3;background:white;box-shadow:var(--k-shadow);padding:22px;text-align:left;min-width:0;transition:transform .2s,box-shadow .2s}
-.k-home-grid>button:is(:hover,:focus-visible){box-shadow:0 10px 30px #28547017;transform:translateY(-3px)}
-.k-home-grid>button>:first-child{display:grid;place-items:center;border-radius:16px;width:46px;height:46px;padding:11px;margin:0 0 16px;background:#e1f3ff;color:#146aac;flex:none}
-.k-home-grid>button:nth-child(2)>:first-child,.k-home-grid>button:nth-child(6)>:first-child{background:#fff3d7;color:#99590a}
-.k-home-grid>button:nth-child(3)>:first-child,.k-home-grid>button:nth-child(7)>:first-child{background:#dff7ed;color:#097963}
-.k-home-grid>button:nth-child(4)>:first-child,.k-family-grid>button:nth-child(6)>:first-child{background:#ffe9ed;color:#bb3453}
-.k-home-grid>button:nth-child(5)>:first-child,.k-home-grid>button:nth-child(8)>:first-child{background:#eeeaff;color:#694abc}
-.k-home-grid strong,.k-home-grid>button>span:nth-child(2){color:var(--k-navy);font-size:18px;font-weight:750;line-height:1.35;letter-spacing:-.02em}
-.k-home-grid p,.k-home-grid>button>span:nth-child(3){color:#50687d;margin-top:5px;font-size:14px;overflow-wrap:anywhere}
-.k-home-grid p+p{font-size:13px;font-weight:650;color:#146d63}
-.k-family .k-summary>button:not(.k-action){flex-direction:column;align-items:start;gap:1px;overflow-wrap:anywhere}
-.k-family .k-action{grid-column:1/-1}
-.k-family-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.k-family-grid>button{flex-direction:row;align-items:center;gap:16px;padding:18px}
-.k-family-grid>button>:first-child{margin:0}
-.k-family-grid>button>svg:last-child{margin-left:auto;color:#63788b;flex:none}
-.k-start{padding:28px;align-self:center}
-.k-start h2{font-size:22px;font-weight:750}
-.k-start p{color:var(--k-text);margin:10px 0 18px}
 @media(max-width:980px){
  .k-header>div{padding:10px 16px}.k-tabs button{padding:0 8px}
  .k-brand small{display:none}
- .k-summary{gap:10px;padding:16px}
- .k-summary>div{padding:12px;gap:8px}
- .k-summary>div>svg{display:none}
- .k-sky{padding-left:24px}
 }
 @media(max-width:850px){
  .k-header{position:relative;z-index:35}
@@ -120,13 +77,6 @@ button:disabled{cursor:default}
  .k-tabs button{flex:1;flex-direction:column;padding:7px 1px;gap:4px;font-size:12px;line-height:1.2;min-width:0}
  .k-tabs button:has(.lucide-circle-alert){flex:1.22}
  .k-tabs button[aria-current]{border-radius:19px}
- .k-welcome,.k-home-grid{width:min(calc(100% - 32px),670px)}
- .k-welcome{grid-template-columns:1fr;margin-block:18px 16px}
- .k-sky{min-height:166px;padding:24px 38% 24px 22px}
- .k-sky .k-hills{max-width:52%;max-height:150px}
- .k-home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-bottom:110px}
- .k-summary>div{justify-content:center}
- .k-code strong{font-size:15px}
  .k-auth{padding:18px}
  .k-auth>section{max-width:470px;grid-template-columns:1fr;border-radius:28px}
  .k-intro{padding:20px 24px}.k-intro .k-hills{width:47%;max-height:100%}
@@ -136,23 +86,6 @@ button:disabled{cursor:default}
  .k-auth h2{font-size:26px;margin:18px 0 14px}
 }
 @media(max-width:560px){
- .k-sky h1{font-size:clamp(23px,6.5vw,30px)}
- .k-sky{min-height:148px;padding-right:32%;padding-left:18px}
- .k-sky p,.k-sky>strong{font-size:13px}
- .k-sky .k-hills{max-width:50%}
- .k-family .k-sky{padding-right:38%}
- .k-summary{padding:12px}
- .k-summary>div{justify-content:start}
- .k-summary>div,.k-summary>button:not(.k-action){font-size:13px;padding:11px 12px;border-radius:16px}
- .k-summary strong{font-size:21px}
- .k-summary .k-code strong{font-size:clamp(12px,3.65vw,15px)}
- .k-summary .k-code{padding-block:14px}
- .k-code span{left:12px;bottom:1px;font-size:11px}
- .k-home-grid>button{padding:16px;border-radius:21px}
- .k-home-grid strong,.k-home-grid>button>span:nth-child(2){font-size:16px}
- .k-home-grid p,.k-home-grid>button>span:nth-child(3){font-size:13px}
- .k-family-grid{grid-template-columns:1fr}
- .k-family-grid>button{padding:14px;gap:12px}
  .k-header>div{padding:9px 14px}
  .k-brand{font-size:22px;gap:5px}
  .k-tools button{padding:0 10px;font-size:13px;gap:5px}
@@ -161,10 +94,6 @@ button:disabled{cursor:default}
 @media(max-width:390px){
  .k-header .k-brand small{display:none}
  .k-tabs button{font-size:11px}
- .k-home-grid>button{padding:13px}
- .k-summary .k-code strong{font-size:12px}
- .k-sky .k-hills{max-width:44%}
- .k-summary>div{font-size:12px}
 }
 @media print{.kinzo-shell{background:white}}
 
@@ -178,38 +107,13 @@ button:disabled{cursor:default}
 .k-admin :is(button,input:not([type=checkbox]),select){min-height:44px}
 .k-admin :is(input,textarea,select){min-width:0;max-width:100%}
 .k-admin :is(button,input,select,textarea):focus-visible{outline:3px solid #156b9b;outline-offset:1px}
-.k-schoolbar,.k-account,.k-shortcuts button,.k-school-panels section>button,.k-blank button,.k-school-sky button{display:flex;align-items:center;gap:12px}
+.k-schoolbar,.k-account{display:flex;align-items:center;gap:12px}
 .k-schoolbar{padding:15px clamp(12px,3vw,42px);background:white;border-bottom:1px solid var(--k-line)}
-.k-schoolbar h2,.k-school-home h3{font-size:20px;letter-spacing:-.03em;font-weight:800;line-height:1.25}
+.k-schoolbar h2{font-size:20px;letter-spacing:-.03em;font-weight:800;line-height:1.25}
 .k-account{margin-left:auto;font-size:14px;font-weight:650}
 .k-account span{max-width:24vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .k-account b{display:grid;place-items:center;border-radius:50%;background:#daf5ea;color:#106859;width:40px;height:40px;font-size:17px}
 .k-schoolbody{padding:clamp(14px,2.5vw,38px);scroll-padding:16px;overflow-wrap:anywhere}
-.k-school-sky{position:relative;overflow:hidden;border-radius:26px;background:linear-gradient(111deg,#deeffe,#e6f9ef);padding:24px 30px}
-.k-school-sky .k-hills{width:50%}
-.k-school-sky p,.k-school-sky h2{position:relative}
-.k-school-sky p{font-size:14px;color:#255978;font-weight:650}
-.k-school-sky h2{font-size:clamp(26px,3vw,37px);font-weight:850;letter-spacing:-.04em;margin:2px 0 12px}
-.k-school-sky button,.k-blank button{position:relative;padding:10px 18px;border-radius:14px;font-size:14px;font-weight:700}
-.k-counts,.k-shortcuts,.k-school-panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 26px}
-.k-counts>div,.k-shortcuts button,.k-school-panels section{background:white;border:1px solid var(--k-line);box-shadow:var(--k-shadow);border-radius:20px;padding:17px 19px}
-.k-counts>div{font-size:14px;color:var(--k-text);font-weight:600}
-.k-counts strong{display:block;color:#186799;font-size:28px;line-height:1.25;letter-spacing:-.04em}
-.k-counts>div:nth-child(even) strong{color:var(--k-teal)}
-.k-shortcuts button,.k-school-panels section>button{text-align:left;font-weight:700;font-size:14px;line-height:1.4}
-.k-shortcuts svg,.k-school-panels section>button svg{color:var(--k-teal);flex:none;width:21px}
-.k-shortcuts svg:last-child,.k-school-panels section>button svg:last-child{margin-left:auto;width:16px;color:#55758f}
-.k-shortcuts button{padding:15px;gap:9px}
-.k-shortcuts button:hover,.k-school-panels section>button:hover{background:#edfaf5;color:#065c50}
-.k-school-panels{grid-template-columns:1.2fr 1fr;gap:20px}
-.k-school-panels section{padding:22px;min-width:0}
-.k-school-panels h3{margin-bottom:14px}
-.k-school-panels section>button{width:100%;padding:12px 4px;border-top:1px solid var(--k-line)}
-.k-school-panels small{display:block;color:#536d82;margin-top:2px;font-size:13px;font-weight:500}
-.k-blank{display:grid;justify-items:center;text-align:center;font-size:14px;padding:14px 0;gap:7px;color:#456277}
-.k-blank>svg{color:#2175ab;width:32px;height:32px}
-.k-blank strong{font-size:16px;color:var(--k-navy)}
-.k-blank button{margin-top:6px}
 .k-practice{font-size:14px;color:var(--k-text)}
 .k-search{width:100%;border:1px solid #c6dbe6;background:#fbfdff;border-radius:14px;padding:11px 15px;font-size:15px;color:var(--k-navy)}
 .k-grade-fields>*{min-width:0}
@@ -223,7 +127,6 @@ button:disabled{cursor:default}
 .k-roster [role=dialog]{max-height:90dvh;overflow:auto}
 @media(max-width:1150px){
  .k-work-head,.k-register>div:first-child>div:first-child,.k-grade-head,.k-roster>div:first-child>div:first-child{flex-direction:column;align-items:stretch;gap:14px}
- .k-shortcuts{grid-template-columns:1fr 1fr}
  .k-admin :is(.k-mark-table,.k-register table,.k-roster table) :is(tbody,tr),.k-admin :is(.k-mark-table,.k-register table,.k-roster table){display:block;width:100%}
  .k-admin thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .k-admin :is(.k-mark-table,.k-register table,.k-roster table) tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:16px;gap:10px;align-items:center;border-bottom:1px solid var(--k-line)}
@@ -240,19 +143,11 @@ button:disabled{cursor:default}
  .k-grade-head button,.k-work-switch button{flex:1}
 }
 @media(max-width:767px){
- .k-admin aside[data-open=false]{visibility:hidden}
  .k-schoolbar{padding:9px 10px;gap:6px}
  .k-schoolbar button{width:44px;display:grid;place-items:center}
  .k-schoolbar h2{font-size:17px}
  .k-account span{display:none}
- .k-school-panels{grid-template-columns:100%}
  .k-admin :is(.p-6,.p-8){padding:16px}
- .k-school-sky{padding:20px}
- .k-school-sky .k-hills{width:48%}
- .k-counts,.k-shortcuts{grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px}
- .k-counts>div,.k-shortcuts button{padding:13px}
- .k-shortcuts button{flex-direction:column;align-items:start;gap:8px}
- .k-shortcuts button svg:last-child{display:none}
  .k-register>div:first-child>div:first-child>div:last-child,.k-work .justify-between{flex-wrap:wrap;gap:10px}
  .k-register>div:first-child>div:first-child>div:last-child>*{flex:auto}
  .k-grade-head button,.k-work-switch button{font-size:13px;padding:6px}
@@ -262,7 +157,6 @@ button:disabled{cursor:default}
 }
 @media(max-width:400px){
  .k-grade-fields{grid-template-columns:1fr}
- .k-school-sky .k-hills{width:40%}
 }
 
 /* Profile and study views */
